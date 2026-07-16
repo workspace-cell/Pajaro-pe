@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pájaro.com - Sabores locales en Chanchamayo</title>
+    <title>Pájaro.pe - Sabores locales en Chanchamayo</title>
     
     <!-- Tailwind CSS para el diseño -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -390,7 +390,7 @@
               if (deliveryInfo.type === 'Delivery' && !deliveryInfo.address) return showNotification("Ingresa tu dirección para el delivery");
 
               const businessPhone = cart[0].businessPhone;
-              let message = `*Hola, deseo realizar el siguiente pedido desde Pájaro.com:*\n\n`;
+              let message = `*Hola, deseo realizar el siguiente pedido desde Pájaro.pe:*\n\n`;
               cart.forEach(item => { message += `- ${item.quantity}x ${item.name} (S/ ${item.price * item.quantity})\n`; });
               message += `\n*Subtotal:* S/ ${cartTotal}`;
               message += `\n*Cliente:* ${deliveryInfo.name}`;
