@@ -1,625 +1,655 @@
-<!DOCTYPE html>
-<html lang="es" class="light">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Teach - Tu ruta para aprender y avanzar</title>
-    
-    <!-- Tipografía Oficial: Overlock -->
-    <link href="https://fonts.googleapis.com/css2?family=Overlock:wght@400;700;900&display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            purple: '#593079',
-                            deepPurple: '#321A44',
-                            lightBlue: '#4FA5DC',
-                            softBlue: '#F0F8FF',
-                            paleBlue: '#E4F2FA',
-                            supportGreen: '#ADB745',
-                            schoolGreen: '#01C3A9',
-                        }
-                    },
-                    fontFamily: { sans: ['Overlock', 'sans-serif'] }
-                }
-            }
-        }
-    </script>
-    
-    <script>
-        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-    </script>
+import React, { useState, useMemo, useEffect } from 'react';
+import { 
+  Search, Home, ShoppingBag, User, Store, Star, MapPin, 
+  Clock, ChevronLeft, Plus, Minus, Trash2, MessageCircle, 
+  Heart, Filter, ArrowRight, Utensils, Coffee, IceCream, Pizza
+} from 'lucide-react';
 
-    <style>
-        /* Animación para el modal */
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        .modal-overlay { animation: fadeIn 0.2s ease-out; }
-    </style>
-</head>
-<body class="bg-brand-paleBlue dark:bg-gray-900 text-brand-deepPurple dark:text-gray-200 font-sans antialiased transition-colors duration-300">
+const MOCK_BUSINESSES = [
+  {
+    id: 'b1',
+    name: 'Sabor de Casa',
+    category: 'Comida casera',
+    location: 'La Merced',
+    rating: 4.8,
+    time: '20-30 min',
+    isOpen: true,
+    phone: '51987654321',
+    cover: 'https://images.unsplash.com/photo-1590846406792-0adc7f928a18?auto=format&fit=crop&q=80&w=800',
+    logo: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=200',
+    description: 'La mejor comida como hecha en casa. Menús diarios y platos a la carta con el sazón de mamá.',
+    deliveryType: ['Delivery', 'Recojo']
+  },
+  {
+    id: 'b2',
+    name: 'Dulce Selva',
+    category: 'Postres',
+    location: 'San Ramón',
+    rating: 4.9,
+    time: '15-25 min',
+    isOpen: true,
+    phone: '51987654322',
+    cover: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&q=80&w=800',
+    logo: 'https://images.unsplash.com/photo-1486427944299-d1955d23e34d?auto=format&fit=crop&q=80&w=200',
+    description: 'Postres artesanales elaborados con ingredientes de nuestra Amazonía.',
+    deliveryType: ['Delivery']
+  },
+  {
+    id: 'b3',
+    name: 'Jugos Mágicos',
+    category: 'Jugos y bebidas',
+    location: 'La Merced',
+    rating: 4.6,
+    time: '10-15 min',
+    isOpen: true,
+    phone: '51987654323',
+    cover: 'https://images.unsplash.com/photo-1622597467836-f38240662c8b?auto=format&fit=crop&q=80&w=800',
+    logo: 'https://images.unsplash.com/photo-1603569283847-aa295f0d016a?auto=format&fit=crop&q=80&w=200',
+    description: 'Refrescantes jugos de frutas exóticas y tradicionales.',
+    deliveryType: ['Recojo', 'Consumo en local']
+  },
+  {
+    id: 'b4',
+    name: 'Sabores Amazónicos',
+    category: 'Comida típica',
+    location: 'Chanchamayo',
+    rating: 4.7,
+    time: '30-45 min',
+    isOpen: false, // Cerrado para probar el estado
+    phone: '51987654324',
+    cover: 'https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&q=80&w=800',
+    logo: 'https://images.unsplash.com/photo-1574484284002-952d92456975?auto=format&fit=crop&q=80&w=200',
+    description: 'Auténtica comida de la selva peruana.',
+    deliveryType: ['Delivery', 'Recojo']
+  },
+  {
+    id: 'b5',
+    name: 'Broaster Express',
+    category: 'Comida rápida',
+    location: 'San Ramón',
+    rating: 4.5,
+    time: '15-20 min',
+    isOpen: true,
+    phone: '51987654325',
+    cover: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&q=80&w=800',
+    logo: 'https://images.unsplash.com/photo-1563150532-a5e2f75a6f8b?auto=format&fit=crop&q=80&w=200',
+    description: 'Pollo crujiente, salchipapas y hamburguesas al instante.',
+    deliveryType: ['Delivery']
+  }
+];
 
-    <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+const MOCK_PRODUCTS = [
+  // Sabor de Casa
+  { id: 'p1', businessId: 'b1', name: 'Menú del día (Pollo al horno)', price: 10, description: 'Sopa, segundo, refresco y postre.', image: 'https://images.unsplash.com/photo-1543339308-43e59d6b73a6?auto=format&fit=crop&q=80&w=400', available: true },
+  { id: 'p2', businessId: 'b1', name: 'Tallarines Rojos con Pollo', price: 12, description: 'Generosa porción con papa a la huancaína.', image: 'https://images.unsplash.com/photo-1626844131082-256783844137?auto=format&fit=crop&q=80&w=400', available: true },
+  { id: 'p3', businessId: 'b1', name: 'Arroz Chaufa de Pollo', price: 10, description: 'Chaufa clásico con su toque ahumado.', image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&q=80&w=400', available: true },
+  { id: 'p4', businessId: 'b1', name: 'Causa Limeña', price: 8, description: 'Entrada fresca de papa amarilla y pollo.', image: 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&q=80&w=400', available: true },
+  
+  // Dulce Selva
+  { id: 'p5', businessId: 'b2', name: 'Torta de Chocolate', price: 8, description: 'Húmeda y llena de fudge.', image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&q=80&w=400', available: true },
+  { id: 'p6', businessId: 'b2', name: 'Alfajores (Caja x6)', price: 10, description: 'Rellenos de abundante manjar blanco.', image: 'https://images.unsplash.com/photo-1589255280380-498c0bdfbc65?auto=format&fit=crop&q=80&w=400', available: true },
+  { id: 'p7', businessId: 'b2', name: 'Cheesecake de Maracuyá', price: 12, description: 'Equilibrio perfecto entre dulce y ácido.', image: 'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&q=80&w=400', available: true },
+  
+  // Jugos Mágicos
+  { id: 'p8', businessId: 'b3', name: 'Jugo de Cocona', price: 5, description: 'Refrescante, 500ml.', image: 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&q=80&w=400', available: true },
+  { id: 'p9', businessId: 'b3', name: 'Surtido Especial', price: 8, description: 'Papaya, plátano, manzana y betarraga.', image: 'https://images.unsplash.com/photo-1622597467836-f38240662c8b?auto=format&fit=crop&q=80&w=400', available: true },
+  { id: 'p10', businessId: 'b3', name: 'Limonada Frozen', price: 6, description: 'Ideal para el calor.', image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=400', available: true },
+  
+  // Sabores Amazónicos
+  { id: 'p11', businessId: 'b4', name: 'Juane Tradicional', price: 15, description: 'Juane de gallina con arroz, aceituna y huevo.', image: 'https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&q=80&w=400', available: true },
+  { id: 'p12', businessId: 'b4', name: 'Tacacho con Cecina', price: 18, description: '2 bolas de tacacho con su cecina frita.', image: 'https://images.unsplash.com/photo-1628294895950-9805252327bc?auto=format&fit=crop&q=80&w=400', available: true },
+  
+  // Broaster Express
+  { id: 'p13', businessId: 'b5', name: 'Promo 1/8 Pollo Broaster', price: 14, description: 'Con papas fritas y cremas.', image: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&q=80&w=400', available: true },
+  { id: 'p14', businessId: 'b5', name: 'Salchipapa Clásica', price: 10, description: 'Papas crujientes y hot dog.', image: 'https://images.unsplash.com/photo-1604213421252-402a704a20b0?auto=format&fit=crop&q=80&w=400', available: true },
+  { id: 'p15', businessId: 'b5', name: 'Hamburguesa Royal', price: 12, description: 'Carne, queso, huevo y ensalada.', image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&q=80&w=400', available: true },
+];
 
-    <button onclick="toggleTheme()" class="fixed top-4 right-4 z-50 bg-brand-softBlue dark:bg-gray-800 p-2 rounded-full shadow-md border border-brand-lightBlue/30 dark:border-gray-700 hover:bg-white dark:hover:bg-gray-700 transition">
-        <span id="theme-icon-light" class="hidden dark:block text-yellow-400">☀️</span>
-        <span id="theme-icon-dark" class="block dark:hidden text-brand-purple">🌙</span>
-    </button>
+const CATEGORIES = [
+  { name: 'Comida casera', icon: Utensils, color: 'bg-orange-100 text-orange-600' },
+  { name: 'Desayunos', icon: Coffee, color: 'bg-yellow-100 text-yellow-600' },
+  { name: 'Postres', icon: IceCream, color: 'bg-pink-100 text-pink-600' },
+  { name: 'Comida rápida', icon: Pizza, color: 'bg-red-100 text-red-600' },
+];
 
-    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
-        <div class="bg-brand-softBlue dark:bg-gray-800 rounded-xl shadow-lg p-8 w-full max-w-md border border-brand-lightBlue/30 dark:border-gray-700">
-            <div class="text-center mb-8">
-                <div class="h-20 flex items-center justify-center mb-4">
-                    <img id="login-logo" src="Logo_Teach7_2.png" alt="Teach Logo" class="max-h-full object-contain drop-shadow-sm">
-                </div>
-                <h2 class="text-2xl font-bold dark:text-white text-brand-deepPurple">Bienvenido</h2>
-                <p class="text-brand-purple/80 dark:text-gray-400 text-sm mt-1">Tu ruta para aprender y avanzar.</p>
+export default function App() {
+  const [currentView, setCurrentView] = useState('home'); // home, business, cart, budget_results, profile
+  const [selectedBusiness, setSelectedBusiness] = useState(null);
+  const [cart, setCart] = useState([]);
+  const [budgetFilter, setBudgetFilter] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [notification, setNotification] = useState(null);
+
+  // Utilidad para mostrar notificaciones breves
+  const showNotification = (message) => {
+    setNotification(message);
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  const addToCart = (product, business) => {
+    setCart(prev => {
+      // Si el carrito tiene productos de otro negocio, avisar (simplificado para prototipo)
+      if (prev.length > 0 && prev[0].businessId !== business.id) {
+        showNotification("Solo puedes pedir de un negocio a la vez. Vacía tu carrito primero.");
+        return prev;
+      }
+      
+      const existing = prev.find(item => item.id === product.id);
+      if (existing) {
+        showNotification("Cantidad aumentada");
+        return prev.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
+      }
+      showNotification("Agregado al pedido");
+      return [...prev, { ...product, quantity: 1, businessName: business.name, businessPhone: business.phone }];
+    });
+  };
+
+  const updateQuantity = (id, delta) => {
+    setCart(prev => prev.map(item => {
+      if (item.id === id) {
+        const newQ = item.quantity + delta;
+        return newQ > 0 ? { ...item, quantity: newQ } : item;
+      }
+      return item;
+    }));
+  };
+
+  const removeFromCart = (id) => {
+    setCart(prev => prev.filter(item => item.id !== id));
+  };
+
+  const cartTotal = useMemo(() => cart.reduce((sum, item) => sum + (item.price * item.quantity), 0), [cart]);
+  const cartItemCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
+
+  const HomeView = () => {
+    const handleBudgetClick = (amount) => {
+      setBudgetFilter(amount);
+      setCurrentView('budget_results');
+    };
+
+    return (
+      <div className="pb-24 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        {/* Header */}
+        <div className="bg-white p-4 sticky top-0 z-10 shadow-sm flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <div className="bg-orange-500 p-2 rounded-xl">
+              <span className="text-white font-bold text-xl leading-none">P.</span>
             </div>
-            
-            <form id="login-form" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-semibold mb-1 text-brand-deepPurple dark:text-gray-300">Correo Institucional</label>
-                    <input type="email" id="auth-email" required class="w-full bg-white dark:bg-gray-700 border border-brand-lightBlue/50 dark:border-gray-600 rounded px-3 py-2 focus:outline-none focus:border-brand-purple dark:focus:border-brand-lightBlue dark:text-white" placeholder="ej. docente@institucion.edu.pe">
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold mb-1 text-brand-deepPurple dark:text-gray-300">Contraseña</label>
-                    <input type="password" id="auth-password" required class="w-full bg-white dark:bg-gray-700 border border-brand-lightBlue/50 dark:border-gray-600 rounded px-3 py-2 focus:outline-none focus:border-brand-purple dark:focus:border-brand-lightBlue dark:text-white">
-                </div>
-                
-                <div class="pt-4">
-                    <button id="btn-submit-login" type="submit" class="w-full bg-brand-purple dark:bg-gray-700 text-white rounded py-2 font-bold hover:bg-[#321A44] dark:hover:bg-gray-600 transition flex justify-center items-center">
-                        <span id="login-text">Ingresar a Teach</span>
-                        <svg id="login-spinner" class="hidden animate-spin ml-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                    </button>
-                </div>
-            </form>
+            <h1 className="text-2xl font-bold text-gray-800 tracking-tight">Pájaro<span className="text-orange-500">.com</span></h1>
+          </div>
+          <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center text-orange-600">
+            <User size={20} />
+          </div>
         </div>
-    </div>
 
-    <div id="app-layout" class="min-h-screen hidden flex-col md:flex-row">
-        
-        <!-- Sidebar Docente -->
-        <aside class="w-full md:w-64 bg-brand-softBlue dark:bg-gray-900 border-r border-brand-lightBlue/20 dark:border-gray-800 text-brand-deepPurple dark:text-gray-200 md:min-h-screen p-6 flex flex-col transition-colors duration-300">
-            <div class="flex items-center gap-2 mb-10 justify-center md:justify-start h-12">
-                <img id="sidebar-logo" src="Logo_Teach7_2.png" alt="Teach Logo" class="max-h-full object-contain">
-            </div>
-            
-            <nav class="flex-1 space-y-2">
-                <button onclick="navigate('dashboard')" id="nav-dashboard" class="w-full text-left px-4 py-2 hover:bg-brand-lightBlue/10 dark:hover:bg-gray-800 rounded font-semibold transition">Inicio</button>
-                <button onclick="navigate('classrooms')" id="nav-classrooms" class="w-full text-left px-4 py-2 hover:bg-brand-lightBlue/10 dark:hover:bg-gray-800 rounded font-semibold transition">Aulas</button>
-                <button onclick="navigate('courses')" id="nav-courses" class="w-full text-left px-4 py-2 hover:bg-brand-lightBlue/10 dark:hover:bg-gray-800 rounded font-semibold transition">Contenidos</button>
-                <button onclick="navigate('teams')" id="nav-teams" class="w-full text-left px-4 py-2 hover:bg-brand-lightBlue/10 dark:hover:bg-gray-800 rounded font-semibold transition">Team</button>
-            </nav>
-            
-            <div class="mt-8 pt-4 border-t border-brand-lightBlue/20 dark:border-gray-800">
-                <div class="mb-4">
-                    <p id="user-display-email" class="text-xs text-brand-purple/70 dark:text-gray-400 truncate">usuario@correo.com</p>
-                    <span class="text-[10px] bg-brand-lightBlue/20 text-brand-purple px-2 py-0.5 rounded font-bold uppercase">Docente</span>
+        {/* Hero Banner */}
+        <div className="bg-orange-500 text-white p-6 rounded-b-3xl shadow-md">
+          <h2 className="text-2xl font-bold mb-2">Sabores locales cerca de ti.</h2>
+          <p className="text-orange-50 text-sm mb-4 opacity-90">
+            Descubre comida casera, postres y platos típicos de emprendedores en Chanchamayo.
+          </p>
+          
+          <div className="relative">
+            <input 
+              type="text" 
+              placeholder="¿Qué se te antoja hoy? (Ej. Pollo, Juane)" 
+              className="w-full py-3 pl-10 pr-4 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-300 shadow-inner"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <Search className="absolute left-3 top-3.5 text-gray-400" size={20} />
+          </div>
+        </div>
+
+        {/* Budget Section */}
+        <div className="mt-6 px-4">
+          <h3 className="text-lg font-bold text-gray-800 mb-3">¿Qué puedo comer con mi presupuesto?</h3>
+          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+            {[8, 10, 15, 20].map(amount => (
+              <button 
+                key={amount}
+                onClick={() => handleBudgetClick(amount)}
+                className="flex-shrink-0 bg-yellow-400 hover:bg-yellow-500 text-yellow-950 font-bold py-2 px-5 rounded-full shadow-sm transition-transform active:scale-95"
+              >
+                S/ {amount}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Categories */}
+        <div className="mt-6 px-4">
+          <h3 className="text-lg font-bold text-gray-800 mb-3">Categorías</h3>
+          <div className="grid grid-cols-4 gap-4">
+            {CATEGORIES.map(cat => (
+              <div key={cat.name} className="flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform">
+                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${cat.color} shadow-sm`}>
+                  <cat.icon size={24} />
                 </div>
-                <button id="logout-btn" class="w-full text-left px-4 py-2 text-red-500 dark:text-red-400 text-sm font-bold rounded hover:bg-red-50 dark:hover:bg-red-900/20 transition">
-                    Cerrar Sesión
+                <span className="text-[10px] text-center font-medium text-gray-600 leading-tight">{cat.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Featured Businesses */}
+        <div className="mt-8 px-4">
+          <div className="flex justify-between items-end mb-4">
+            <h3 className="text-lg font-bold text-gray-800">Emprendimientos cerca</h3>
+            <span className="text-sm text-orange-500 font-medium cursor-pointer">Ver todos</span>
+          </div>
+          <div className="grid gap-4">
+            {MOCK_BUSINESSES.map(biz => (
+              <div 
+                key={biz.id} 
+                onClick={() => { setSelectedBusiness(biz); setCurrentView('business'); }}
+                className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer active:scale-[0.98] transition-transform"
+              >
+                <div className="h-32 w-full relative">
+                  <img src={biz.cover} alt={biz.name} className="w-full h-full object-cover" />
+                  <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1">
+                    <Star size={12} className="text-yellow-500 fill-yellow-500" />
+                    {biz.rating}
+                  </div>
+                  {!biz.isOpen && (
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                      <span className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">Cerrado ahora</span>
+                    </div>
+                  )}
+                </div>
+                <div className="p-4 flex gap-3">
+                  <img src={biz.logo} alt="logo" className="w-12 h-12 rounded-xl object-cover border border-gray-100 shadow-sm" />
+                  <div className="flex-1">
+                    <h4 className="font-bold text-gray-800">{biz.name}</h4>
+                    <p className="text-xs text-gray-500 mb-1">{biz.category} • {biz.location}</p>
+                    <div className="flex gap-2 text-xs text-gray-400">
+                      <span className="flex items-center gap-1"><Clock size={12}/> {biz.time}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const BudgetResultsView = () => {
+    // Filtrar productos cuyo precio sea menor o igual al presupuesto
+    const affordableProducts = MOCK_PRODUCTS.filter(p => p.price <= budgetFilter);
+    
+    return (
+      <div className="pb-24 animate-in fade-in slide-in-from-right-4 duration-300 bg-gray-50 min-h-screen">
+        <div className="bg-white p-4 sticky top-0 z-10 shadow-sm flex items-center gap-3">
+          <button onClick={() => setCurrentView('home')} className="p-2 bg-gray-100 rounded-full text-gray-600 active:bg-gray-200">
+            <ChevronLeft size={20} />
+          </button>
+          <div>
+            <h2 className="font-bold text-gray-800 leading-none">Opciones por S/ {budgetFilter}</h2>
+            <span className="text-xs text-gray-500">¿Qué puedes comer con tu presupuesto?</span>
+          </div>
+        </div>
+
+        <div className="p-4 grid gap-4">
+          {affordableProducts.length === 0 ? (
+            <div className="text-center py-10 text-gray-500">No encontramos opciones por este monto.</div>
+          ) : (
+            affordableProducts.map(product => {
+              const biz = MOCK_BUSINESSES.find(b => b.id === product.businessId);
+              return (
+                <div key={product.id} className="bg-white rounded-2xl p-3 flex gap-3 shadow-sm border border-gray-100">
+                  <img src={product.image} alt={product.name} className="w-24 h-24 rounded-xl object-cover" />
+                  <div className="flex-1 flex flex-col justify-between py-1">
+                    <div>
+                      <h4 className="font-bold text-gray-800 text-sm leading-tight mb-1">{product.name}</h4>
+                      <p className="text-xs text-gray-500 mb-1 line-clamp-2">{product.description}</p>
+                      <p className="text-[10px] text-orange-500 font-medium">De: {biz?.name}</p>
+                    </div>
+                    <div className="flex justify-between items-center mt-2">
+                      <span className="font-bold text-gray-800">S/ {product.price}</span>
+                      <button 
+                        onClick={() => addToCart(product, biz)}
+                        className="bg-orange-100 text-orange-600 px-3 py-1.5 rounded-lg text-xs font-bold active:bg-orange-200 transition-colors"
+                      >
+                        Agregar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const BusinessView = () => {
+    if (!selectedBusiness) return null;
+    const bizProducts = MOCK_PRODUCTS.filter(p => p.businessId === selectedBusiness.id);
+
+    return (
+      <div className="pb-24 animate-in fade-in slide-in-from-right-4 duration-300 bg-gray-50 min-h-screen">
+        {/* Header con imagen */}
+        <div className="relative h-48">
+          <img src={selectedBusiness.cover} alt="cover" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+          
+          <button 
+            onClick={() => setCurrentView('home')} 
+            className="absolute top-4 left-4 p-2 bg-white/20 backdrop-blur-md rounded-full text-white"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          
+          <button className="absolute top-4 right-4 p-2 bg-white/20 backdrop-blur-md rounded-full text-white">
+            <Heart size={20} />
+          </button>
+        </div>
+
+        {/* Info Negocio */}
+        <div className="bg-white px-4 pt-0 pb-4 rounded-b-3xl shadow-sm relative -mt-4 z-10">
+          <div className="flex justify-between items-end mb-3">
+            <img 
+              src={selectedBusiness.logo} 
+              alt="logo" 
+              className="w-20 h-20 rounded-2xl object-cover border-4 border-white shadow-md -mt-10" 
+            />
+            <div className="flex gap-2 mb-1">
+               <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-lg text-xs font-medium flex items-center gap-1">
+                 <Star size={12} className="text-yellow-500 fill-yellow-500"/> {selectedBusiness.rating}
+               </span>
+               <span className={`px-2 py-1 rounded-lg text-xs font-medium ${selectedBusiness.isOpen ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                 {selectedBusiness.isOpen ? 'Abierto' : 'Cerrado'}
+               </span>
+            </div>
+          </div>
+          
+          <h2 className="text-2xl font-bold text-gray-800 mb-1">{selectedBusiness.name}</h2>
+          <p className="text-sm text-gray-500 mb-3">{selectedBusiness.description}</p>
+          
+          <div className="flex flex-wrap gap-2 text-xs text-gray-600 bg-gray-50 p-3 rounded-xl">
+            <div className="flex items-center gap-1"><MapPin size={14} className="text-orange-500"/> {selectedBusiness.location}</div>
+            <div className="flex items-center gap-1"><Clock size={14} className="text-orange-500"/> {selectedBusiness.time}</div>
+            <div className="flex items-center gap-1 w-full mt-1">
+              <Store size={14} className="text-orange-500"/> 
+              {selectedBusiness.deliveryType.join(' • ')}
+            </div>
+          </div>
+        </div>
+
+        {/* Productos */}
+        <div className="p-4">
+          <h3 className="text-lg font-bold text-gray-800 mb-4">Menú disponible</h3>
+          <div className="grid gap-4">
+            {bizProducts.map(product => (
+              <div key={product.id} className="bg-white rounded-2xl p-3 flex gap-3 shadow-sm border border-gray-100">
+                <div className="flex-1">
+                  <h4 className="font-bold text-gray-800 text-sm mb-1">{product.name}</h4>
+                  <p className="text-xs text-gray-500 mb-2 line-clamp-2 pr-2">{product.description}</p>
+                  <span className="font-bold text-gray-800">S/ {product.price}</span>
+                </div>
+                <div className="flex flex-col justify-between items-end w-24">
+                  <img src={product.image} alt={product.name} className="w-24 h-20 rounded-xl object-cover mb-2" />
+                  <button 
+                    onClick={() => selectedBusiness.isOpen ? addToCart(product, selectedBusiness) : showNotification("El negocio está cerrado")}
+                    disabled={!selectedBusiness.isOpen}
+                    className={`px-4 py-1.5 rounded-xl text-xs font-bold w-full transition-colors ${
+                      selectedBusiness.isOpen 
+                        ? 'bg-orange-500 text-white hover:bg-orange-600 active:scale-95' 
+                        : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                    }`}
+                  >
+                    Agregar
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const CartView = () => {
+    const [deliveryInfo, setDeliveryInfo] = useState({ name: '', address: '', notes: '', type: 'Delivery' });
+
+    const handleOrder = () => {
+      if (cart.length === 0) return showNotification("Tu pedido está vacío");
+      if (!deliveryInfo.name) return showNotification("Ingresa tu nombre por favor");
+      if (deliveryInfo.type === 'Delivery' && !deliveryInfo.address) return showNotification("Ingresa tu dirección para el delivery");
+
+      const businessPhone = cart[0].businessPhone;
+      
+      let message = `*Hola, deseo realizar el siguiente pedido desde Pájaro.com:*\n\n`;
+      cart.forEach(item => {
+        message += `- ${item.quantity}x ${item.name} (S/ ${item.price * item.quantity})\n`;
+      });
+      message += `\n*Subtotal:* S/ ${cartTotal}`;
+      message += `\n*Cliente:* ${deliveryInfo.name}`;
+      message += `\n*Modalidad:* ${deliveryInfo.type}`;
+      if (deliveryInfo.type === 'Delivery') {
+        message += `\n*Dirección:* ${deliveryInfo.address}`;
+      }
+      if (deliveryInfo.notes) {
+        message += `\n*Indicaciones:* ${deliveryInfo.notes}`;
+      }
+      
+      message += `\n\n¡Gracias!`;
+
+      const encodedMessage = encodeURIComponent(message);
+      const waUrl = `https://wa.me/${businessPhone}?text=${encodedMessage}`;
+      
+      showNotification("Generando mensaje de WhatsApp...");
+      setTimeout(() => {
+        window.open(waUrl, '_blank');
+      }, 500);
+    };
+
+    return (
+      <div className="pb-24 animate-in fade-in slide-in-from-right-4 duration-300 bg-gray-50 min-h-screen flex flex-col">
+        <div className="bg-white p-4 sticky top-0 z-10 shadow-sm flex items-center justify-center relative">
+           <h2 className="font-bold text-gray-800 text-lg">Tu Pedido</h2>
+           {cart.length > 0 && (
+             <span className="absolute right-4 text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-lg">
+               {cart[0].businessName}
+             </span>
+           )}
+        </div>
+
+        {cart.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-400">
+            <ShoppingBag size={64} className="mb-4 text-gray-300" />
+            <h3 className="text-xl font-bold text-gray-600 mb-2">Aún no tienes hambre?</h3>
+            <p className="text-sm">Explora los negocios y agrega productos a tu pedido.</p>
+            <button 
+              onClick={() => setCurrentView('home')}
+              className="mt-6 bg-orange-500 text-white px-6 py-3 rounded-full font-bold shadow-md"
+            >
+              Descubrir comida
+            </button>
+          </div>
+        ) : (
+          <div className="p-4 flex-1 flex flex-col gap-6">
+            {/* Lista de Items */}
+            <div className="bg-white rounded-2xl p-2 shadow-sm border border-gray-100">
+              {cart.map((item, index) => (
+                <div key={item.id} className={`flex items-center gap-3 p-2 ${index !== cart.length -1 ? 'border-b border-gray-50' : ''}`}>
+                  <img src={item.image} alt={item.name} className="w-16 h-16 rounded-xl object-cover" />
+                  <div className="flex-1">
+                    <h4 className="font-bold text-gray-800 text-sm leading-tight">{item.name}</h4>
+                    <p className="text-orange-500 font-bold text-sm mt-1">S/ {item.price * item.quantity}</p>
+                  </div>
+                  <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+                    <button onClick={() => updateQuantity(item.id, -1)} className="p-1 text-gray-600 active:bg-gray-200 rounded-md">
+                      {item.quantity === 1 ? <Trash2 size={16} className="text-red-500"/> : <Minus size={16} />}
+                    </button>
+                    <span className="font-bold text-sm w-4 text-center">{item.quantity}</span>
+                    <button onClick={() => updateQuantity(item.id, 1)} className="p-1 text-gray-600 active:bg-gray-200 rounded-md">
+                      <Plus size={16} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Formulario de envío */}
+            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col gap-4">
+              <h3 className="font-bold text-gray-800 text-sm">Detalles de entrega</h3>
+              
+              <div className="flex bg-gray-100 p-1 rounded-xl">
+                <button 
+                  className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${deliveryInfo.type === 'Delivery' ? 'bg-white shadow-sm text-orange-600' : 'text-gray-500'}`}
+                  onClick={() => setDeliveryInfo({...deliveryInfo, type: 'Delivery'})}
+                >
+                  Delivery
                 </button>
-            </div>
-        </aside>
+                <button 
+                  className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${deliveryInfo.type === 'Recojo' ? 'bg-white shadow-sm text-orange-600' : 'text-gray-500'}`}
+                  onClick={() => setDeliveryInfo({...deliveryInfo, type: 'Recojo'})}
+                >
+                  Recojo en tienda
+                </button>
+              </div>
 
-        <!-- Contenedor de Vistas Dinámicas -->
-        <main class="flex-1 p-6 md:p-8 bg-brand-paleBlue dark:bg-gray-950 transition-colors duration-300">
-            
-            <!-- VISTA: DASHBOARD (INICIO) -->
-            <div id="view-dashboard" class="app-view hidden">
-                <header class="mb-8">
-                    <h1 class="text-3xl font-bold dark:text-white mb-2 text-brand-deepPurple">Panel Docente</h1>
-                    <p class="text-brand-purple/80 dark:text-gray-400">Resumen de actividad académica actual.</p>
-                </header>
-                
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-                    <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border-l-4 border-brand-purple">
-                        <div class="text-brand-purple/70 dark:text-gray-400 text-sm font-bold">Aulas Activas</div>
-                        <div id="metric-aulas" class="text-3xl font-black text-brand-deepPurple dark:text-white mt-1">-</div>
-                    </div>
-                    <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border-l-4 border-brand-lightBlue">
-                        <div class="text-brand-purple/70 dark:text-gray-400 text-sm font-bold">Informes Pendientes</div>
-                        <div class="text-3xl font-black text-brand-deepPurple dark:text-white mt-1">12</div>
-                    </div>
-                    <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border-l-4 border-brand-supportGreen">
-                        <div class="text-brand-purple/70 dark:text-gray-400 text-sm font-bold">Teams por Aprobar</div>
-                        <div class="text-3xl font-black text-brand-deepPurple dark:text-white mt-1">3</div>
-                    </div>
-                    <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border-l-4 border-yellow-500">
-                        <div class="text-brand-purple/70 dark:text-gray-400 text-sm font-bold">Fast Tests Hoy</div>
-                        <div class="text-3xl font-black text-brand-deepPurple dark:text-white mt-1">45</div>
-                    </div>
-                </div>
-            </div>
+              <input 
+                type="text" 
+                placeholder="Tu nombre (Ej. María)" 
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
+                value={deliveryInfo.name}
+                onChange={e => setDeliveryInfo({...deliveryInfo, name: e.target.value})}
+              />
 
-            <!-- VISTA: AULAS -->
-            <div id="view-classrooms" class="app-view hidden">
-                <header class="flex justify-between items-end mb-8">
-                    <div>
-                        <h1 class="text-3xl font-bold dark:text-white mb-2 text-brand-deepPurple">Gestión de Aulas</h1>
-                        <p class="text-brand-purple/80 dark:text-gray-400">Administra tus NRC y secciones del periodo.</p>
-                    </div>
-                    <button onclick="openModal('modal-classroom')" class="bg-brand-purple text-white px-4 py-2 rounded-lg font-bold hover:bg-brand-deepPurple transition shadow-md flex items-center gap-2">
-                        <span>+ Nueva Aula</span>
-                    </button>
-                </header>
+              {deliveryInfo.type === 'Delivery' && (
+                <input 
+                  type="text" 
+                  placeholder="Dirección exacta (Ej. Jr. Tarma 123)" 
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
+                  value={deliveryInfo.address}
+                  onChange={e => setDeliveryInfo({...deliveryInfo, address: e.target.value})}
+                />
+              )}
 
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-brand-lightBlue/20 dark:border-gray-700 overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm">
-                            <thead class="bg-brand-softBlue dark:bg-gray-900 border-b border-brand-lightBlue/20 dark:border-gray-700 text-brand-purple dark:text-brand-lightBlue font-bold uppercase">
-                                <tr>
-                                    <th class="p-4">Nombre / Curso</th>
-                                    <th class="p-4">NRC</th>
-                                    <th class="p-4">Modalidad</th>
-                                    <th class="p-4">Sede</th>
-                                    <th class="p-4">Capacidad</th>
-                                    <th class="p-4 text-center">Estado</th>
-                                    <th class="p-4 text-right">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody id="classrooms-tbody" class="divide-y divide-brand-lightBlue/10 dark:divide-gray-700">
-                                <!-- Filas generadas por JS -->
-                                <tr><td colspan="7" class="p-8 text-center text-gray-500">Cargando aulas...</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+              <textarea 
+                placeholder="Indicaciones opcionales (Ej. Sin ají, pagaré con Yape)" 
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 h-20 resize-none"
+                value={deliveryInfo.notes}
+                onChange={e => setDeliveryInfo({...deliveryInfo, notes: e.target.value})}
+              />
             </div>
 
-            <!-- VISTA: PLACEHOLDERS (Cursos, Teams) -->
-            <div id="view-courses" class="app-view hidden">
-                <h1 class="text-3xl font-bold mb-4">Contenidos</h1>
-                <p>Módulo en construcción (Fase 2).</p>
+            {/* Resumen Final */}
+            <div className="mt-auto">
+              <div className="flex justify-between items-center mb-4 px-2">
+                <span className="text-gray-500 font-medium">Total estimado</span>
+                <span className="text-2xl font-bold text-gray-800">S/ {cartTotal}</span>
+              </div>
+              <button 
+                onClick={handleOrder}
+                className="w-full bg-green-500 hover:bg-green-600 active:bg-green-700 text-white rounded-2xl py-4 font-bold text-lg flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-[0.98]"
+              >
+                <MessageCircle size={24} />
+                Pedir por WhatsApp
+              </button>
+              <p className="text-center text-xs text-gray-400 mt-3">El pago lo coordinas directo con el emprendedor.</p>
             </div>
-            <div id="view-teams" class="app-view hidden">
-                <h1 class="text-3xl font-bold mb-4">Gestión de Teams</h1>
-                <p>Módulo en construcción (Fase 2).</p>
-            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
 
-        </main>
-    </div>
-
-    <!-- MODAL: CREAR AULA -->
-    <div id="modal-classroom" class="fixed inset-0 bg-brand-deepPurple/50 dark:bg-black/70 z-50 hidden items-center justify-center p-4 modal-overlay">
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg border border-brand-lightBlue/20 dark:border-gray-700 overflow-hidden">
-            <div class="p-6 border-b border-gray-200 dark:border-gray-700 bg-brand-softBlue dark:bg-gray-900">
-                <h3 class="text-xl font-bold text-brand-deepPurple dark:text-white">Crear Nueva Aula</h3>
+  return (
+    <div className="bg-gray-100 min-h-screen font-sans selection:bg-orange-200 flex justify-center">
+      {/* Contenedor móvil centrado para simular app en desktop */}
+      <div className="w-full max-w-md bg-white min-h-screen relative shadow-2xl overflow-x-hidden">
+        
+        {/* Renderizado Condicional de Vistas */}
+        {currentView === 'home' && <HomeView />}
+        {currentView === 'business' && <BusinessView />}
+        {currentView === 'budget_results' && <BudgetResultsView />}
+        {currentView === 'cart' && <CartView />}
+        {/* Vistas simplificadas/placeholders para completar el menú inferior */}
+        {currentView === 'profile' && (
+          <div className="p-8 flex flex-col items-center justify-center min-h-screen bg-gray-50 text-center animate-in fade-in">
+            <User size={64} className="text-gray-300 mb-4" />
+            <h2 className="text-xl font-bold text-gray-700 mb-2">Mi Perfil</h2>
+            <p className="text-sm text-gray-500 mb-6">Inicia sesión para guardar tus favoritos y ver tu historial.</p>
+            <button className="bg-orange-500 text-white px-6 py-2 rounded-full font-bold">Ingresar</button>
+            <div className="mt-8 border-t border-gray-200 pt-6 w-full">
+              <p className="text-sm font-bold text-gray-800 mb-2">¿Eres emprendedor gastronómico?</p>
+              <button className="bg-gray-800 text-white px-6 py-2 rounded-full font-bold w-full text-sm">Publicar mi negocio</button>
             </div>
-            <form id="form-classroom" class="p-6 space-y-4">
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="col-span-2">
-                        <label class="block text-sm font-bold mb-1">Nombre del Aula</label>
-                        <input type="text" id="cr-name" required placeholder="Ej. Física 1 - Grupo A" class="w-full border rounded px-3 py-2 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-brand-purple">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold mb-1">NRC</label>
-                        <input type="text" id="cr-nrc" placeholder="Ej. 41473" class="w-full border rounded px-3 py-2 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-brand-purple">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold mb-1">Curso Asignado</label>
-                        <select id="cr-course" class="w-full border rounded px-3 py-2 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-brand-purple">
-                            <option value="fisica_1">Física 1</option>
-                            <option value="calculo">Cálculo Diferencial</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold mb-1">Modalidad</label>
-                        <select id="cr-modality" class="w-full border rounded px-3 py-2 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-brand-purple">
-                            <option value="Presencial">Presencial</option>
-                            <option value="Semipresencial">Semipresencial</option>
-                            <option value="Virtual">Virtual</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold mb-1">Sede</label>
-                        <input type="text" id="cr-campus" value="Huancayo" required class="w-full border rounded px-3 py-2 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-brand-purple">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold mb-1">Capacidad Máxima</label>
-                        <input type="number" id="cr-capacity" value="39" required min="1" class="w-full border rounded px-3 py-2 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-brand-purple">
-                    </div>
-                </div>
-                <div class="flex justify-end gap-3 mt-8 pt-4 border-t border-gray-200 dark:border-gray-700">
-                    <button type="button" onclick="closeModal('modal-classroom')" class="px-4 py-2 rounded text-gray-600 dark:text-gray-300 font-bold hover:bg-gray-100 dark:hover:bg-gray-700 transition">Cancelar</button>
-                    <button type="submit" id="btn-save-classroom" class="px-6 py-2 bg-brand-purple text-white rounded font-bold hover:bg-brand-deepPurple transition flex items-center">
-                        <span id="txt-save-cr">Guardar Aula</span>
-                        <svg id="spin-save-cr" class="hidden animate-spin ml-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                    </button>
-                </div>
-            </form>
+          </div>
+        )}
+
+        {/* Notificación Flotante (Toast) */}
+        {notification && (
+          <div className="fixed top-6 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-xl z-50 text-sm font-medium animate-in slide-in-from-top-4 fade-in duration-300">
+            {notification}
+          </div>
+        )}
+
+        {/* Botón flotante "Ver Carrito" (solo en vista de negocio) */}
+        {currentView === 'business' && cart.length > 0 && (
+           <div className="fixed bottom-24 left-1/2 -translate-x-1/2 w-full max-w-md px-4 z-40 animate-in slide-in-from-bottom-10 fade-in">
+             <button 
+               onClick={() => setCurrentView('cart')}
+               className="w-full bg-orange-500 text-white py-3 px-4 rounded-2xl font-bold shadow-lg flex justify-between items-center"
+             >
+               <div className="flex items-center gap-2">
+                 <div className="bg-white/20 w-8 h-8 rounded-full flex items-center justify-center text-sm">{cartItemCount}</div>
+                 <span>Ver pedido</span>
+               </div>
+               <span>S/ {cartTotal}</span>
+             </button>
+           </div>
+        )}
+
+        {/* Barra de Navegación Inferior (Bottom Nav) */}
+        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-gray-100 flex justify-around items-center py-3 px-2 pb-5 shadow-[0_-5px_20px_-15px_rgba(0,0,0,0.3)] z-50">
+          <button 
+            onClick={() => setCurrentView('home')} 
+            className={`flex flex-col items-center gap-1 p-2 ${currentView === 'home' ? 'text-orange-500' : 'text-gray-400'}`}
+          >
+            <Home size={22} className={currentView === 'home' ? 'fill-orange-100' : ''} />
+            <span className="text-[10px] font-medium">Inicio</span>
+          </button>
+          
+          <button 
+            onClick={() => {setSearchQuery(''); setCurrentView('home');}} 
+            className={`flex flex-col items-center gap-1 p-2 ${currentView === 'search' ? 'text-orange-500' : 'text-gray-400'}`}
+          >
+            <Search size={22} />
+            <span className="text-[10px] font-medium">Buscar</span>
+          </button>
+          
+          <button 
+            onClick={() => setCurrentView('cart')} 
+            className={`flex flex-col items-center gap-1 p-2 relative ${currentView === 'cart' ? 'text-orange-500' : 'text-gray-400'}`}
+          >
+            <div className="relative">
+              <ShoppingBag size={22} className={currentView === 'cart' ? 'fill-orange-100' : ''} />
+              {cartItemCount > 0 && (
+                <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                  {cartItemCount}
+                </span>
+              )}
+            </div>
+            <span className="text-[10px] font-medium">Pedido</span>
+          </button>
+          
+          <button 
+            onClick={() => setCurrentView('profile')} 
+            className={`flex flex-col items-center gap-1 p-2 ${currentView === 'profile' ? 'text-orange-500' : 'text-gray-400'}`}
+          >
+            <User size={22} className={currentView === 'profile' ? 'fill-orange-100' : ''} />
+            <span className="text-[10px] font-medium">Perfil</span>
+          </button>
         </div>
+
+      </div>
     </div>
-
-    <!-- MODAL: CONFIRMACIÓN DE ELIMINACIÓN -->
-    <div id="modal-confirm" class="fixed inset-0 bg-brand-deepPurple/50 dark:bg-black/70 z-[60] hidden items-center justify-center p-4 modal-overlay">
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm p-6 text-center">
-            <div class="text-red-500 mb-4 flex justify-center">
-                <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-            </div>
-            <h3 class="text-lg font-bold mb-2">¿Estás seguro?</h3>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mb-6" id="confirm-msg">Esta acción no se puede deshacer.</p>
-            <div class="flex justify-center gap-3">
-                <button onclick="closeModal('modal-confirm')" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded font-bold hover:bg-gray-300 transition">Cancelar</button>
-                <button id="btn-confirm-action" class="px-4 py-2 bg-red-500 text-white rounded font-bold hover:bg-red-600 transition">Sí, eliminar</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // --- 1. Lógica Visual Base ---
-        const logoLight = 'Logo_Teach7_2.png';
-        const logoDark = 'Logo_Teach6_2.png';
-
-        function updateLogos() {
-            const isDark = document.documentElement.classList.contains('dark');
-            document.querySelectorAll('img[alt="Teach Logo"]').forEach(img => {
-                img.src = isDark ? logoDark : logoLight;
-            });
-        }
-
-        function toggleTheme() {
-            document.documentElement.classList.toggle('dark');
-            localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-            updateLogos();
-        }
-        updateLogos();
-
-        // --- 2. Sistema de Notificaciones (Toasts) ---
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            let bgClass = 'bg-brand-lightBlue text-white';
-            if(type === 'success') bgClass = 'bg-brand-schoolGreen text-white';
-            if(type === 'error') bgClass = 'bg-red-500 text-white';
-            
-            toast.className = `${bgClass} px-4 py-3 rounded shadow-lg font-semibold text-sm transform transition-all duration-300 translate-y-10 opacity-0 flex items-center gap-2 pointer-events-auto`;
-            toast.innerHTML = `<span>${message}</span>`;
-            
-            container.appendChild(toast);
-            
-            // Animar entrada
-            setTimeout(() => {
-                toast.classList.remove('translate-y-10', 'opacity-0');
-            }, 10);
-            
-            // Eliminar después de 3s
-            setTimeout(() => {
-                toast.classList.add('opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        // --- 3. Sistema de Rutas SPA ---
-        function navigate(viewId) {
-            // Ocultar todas las vistas
-            document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
-            // Mostrar la seleccionada
-            document.getElementById(`view-${viewId}`).classList.remove('hidden');
-            
-            // Estilos del menú
-            document.querySelectorAll('nav button').forEach(btn => {
-                btn.classList.remove('bg-brand-purple/10', 'dark:bg-brand-purple/20', 'text-brand-purple', 'dark:text-brand-lightBlue');
-            });
-            const activeBtn = document.getElementById(`nav-${viewId}`);
-            if(activeBtn) {
-                activeBtn.classList.add('bg-brand-purple/10', 'dark:bg-brand-purple/20', 'text-brand-purple', 'dark:text-brand-lightBlue');
-            }
-
-            // Llamar funciones específicas al entrar a una vista
-            if(viewId === 'classrooms' && typeof window.loadClassrooms === 'function') {
-                window.loadClassrooms();
-            }
-        }
-
-        function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('flex'); }
-        function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('flex'); }
-    </script>
-
-    <!-- IMPORTANTE: Usamos type="module" para importar el SDK modular de Firebase V10 -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, getDocs, doc, deleteDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-
-        // ==========================================
-        // PASO 1: CONFIGURACIÓN DE FIREBASE
-        // Reemplaza estos valores con los de tu proyecto de Firebase
-        // ==========================================
-        const firebaseConfig = {
-            apiKey: "TU_API_KEY_AQUI",
-            authDomain: "tu-proyecto.firebaseapp.com",
-            projectId: "tu-proyecto",
-            storageBucket: "tu-proyecto.appspot.com",
-            messagingSenderId: "123456789",
-            appId: "1:123456789:web:abcdef"
-        };
-
-        let app, auth, db;
-        let currentUser = null;
-        
-        // MODO DEMO: Se activa automáticamente si no cambias "TU_API_KEY_AQUI"
-        let isDemoMode = firebaseConfig.apiKey === "TU_API_KEY_AQUI";
-        let demoClassrooms = [
-            { id: '1', name: 'Física 1 - Grupo A', nrc: '41473', modality: 'Presencial', campus: 'Huancayo', capacity: 39, status: 'active' }
-        ];
-
-        if (!isDemoMode) {
-            try {
-                app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-                console.log("🔥 Firebase Inicializado");
-            } catch (error) {
-                console.error("Error al inicializar Firebase.", error);
-                isDemoMode = true; // Fallback en caso de error
-            }
-        } else {
-            console.warn("⚠️ Modo Demo Activado: La base de datos y autenticación vivirán solo en la memoria temporal del navegador.");
-        }
-
-        // ==========================================
-        // LÓGICA DE AUTENTICACIÓN
-        // ==========================================
-        const loginForm = document.getElementById('login-form');
-        
-        loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const email = document.getElementById('auth-email').value || 'docente@demo.com';
-            const password = document.getElementById('auth-password').value;
-            
-            const btnText = document.getElementById('login-text');
-            const spinner = document.getElementById('login-spinner');
-            
-            // Estado de carga
-            btnText.textContent = "Validando...";
-            spinner.classList.remove('hidden');
-
-            if (isDemoMode) {
-                // Simulación de Login en Modo Demo
-                setTimeout(() => {
-                    currentUser = { uid: 'demo_user', email: email };
-                    document.getElementById('login-screen').classList.add('hidden');
-                    document.getElementById('login-screen').classList.remove('flex');
-                    document.getElementById('app-layout').classList.remove('hidden');
-                    document.getElementById('app-layout').classList.add('flex');
-                    document.getElementById('user-display-email').textContent = currentUser.email;
-                    showToast(`Ingreso exitoso (Modo Demo)`, "success");
-                    navigate('dashboard');
-                    btnText.textContent = "Ingresar a Teach";
-                    spinner.classList.add('hidden');
-                }, 800);
-                return;
-            }
-
-            try {
-                // Llamada real a Firebase Auth
-                const userCredential = await signInWithEmailAndPassword(auth, email, password);
-                showToast(`Bienvenido ${userCredential.user.email}`, "success");
-                // El observador onAuthStateChanged se encargará del cambio de pantalla
-            } catch (error) {
-                console.error(error);
-                let msg = "Error al iniciar sesión";
-                if(error.code === 'auth/invalid-credential') msg = "Correo o contraseña incorrectos.";
-                showToast(msg, "error");
-            } finally {
-                btnText.textContent = "Ingresar a Teach";
-                spinner.classList.add('hidden');
-            }
-        });
-
-        document.getElementById('logout-btn').addEventListener('click', () => {
-            if(auth) signOut(auth);
-            if(isDemoMode) {
-                currentUser = null;
-                document.getElementById('login-screen').classList.remove('hidden');
-                document.getElementById('login-screen').classList.add('flex');
-                document.getElementById('app-layout').classList.add('hidden');
-                document.getElementById('app-layout').classList.remove('flex');
-                showToast("Sesión cerrada", "info");
-            }
-        });
-
-        // Observador de estado de sesión
-        if(auth) {
-            onAuthStateChanged(auth, (user) => {
-                if (user) {
-                    currentUser = user;
-                    document.getElementById('login-screen').classList.add('hidden');
-                    document.getElementById('login-screen').classList.remove('flex');
-                    document.getElementById('app-layout').classList.remove('hidden');
-                    document.getElementById('app-layout').classList.add('flex');
-                    document.getElementById('user-display-email').textContent = user.email;
-                    navigate('dashboard');
-                } else {
-                    currentUser = null;
-                    document.getElementById('login-screen').classList.remove('hidden');
-                    document.getElementById('login-screen').classList.add('flex');
-                    document.getElementById('app-layout').classList.add('hidden');
-                    document.getElementById('app-layout').classList.remove('flex');
-                }
-            });
-        }
-
-        // ==========================================
-        // LÓGICA CRUD: AULAS (Firestore)
-        // ==========================================
-        
-        // Exponer la función de carga globalmente para que el router (navegación) la pueda llamar
-        window.loadClassrooms = async function() {
-            const tbody = document.getElementById('classrooms-tbody');
-            tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-brand-purple animate-pulse">Cargando datos...</td></tr>';
-            
-            if (isDemoMode) {
-                setTimeout(() => renderTableRows(demoClassrooms, tbody), 500);
-                return;
-            }
-
-            if(!db || !currentUser) return;
-            
-            try {
-                // Query: Obtener solo las aulas creadas por el docente logueado
-                const q = query(collection(db, "classrooms"), where("teacherId", "==", currentUser.uid));
-                const querySnapshot = await getDocs(q);
-                
-                let loadedClassrooms = [];
-                querySnapshot.forEach((docSnap) => {
-                    loadedClassrooms.push({ id: docSnap.id, ...docSnap.data() });
-                });
-                renderTableRows(loadedClassrooms, tbody);
-
-            } catch (error) {
-                console.error("Error obteniendo aulas", error);
-                tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-red-500">Error al cargar datos. Verifica reglas de Firestore.</td></tr>';
-            }
-        }
-
-        // Función de apoyo para renderizar la tabla (usada por Modo Demo y Firebase)
-        function renderTableRows(dataArray, tbodyElement) {
-            tbodyElement.innerHTML = ''; 
-            let count = 0;
-            
-            dataArray.forEach((data) => {
-                count++;
-                const badgeClass = data.status === 'active' 
-                    ? 'bg-brand-schoolGreen/20 text-brand-schoolGreen' 
-                    : 'bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300';
-                    
-                const statusText = data.status === 'active' ? 'Activa' : 'Borrador';
-
-                const row = `
-                    <tr class="hover:bg-brand-lightBlue/5 dark:hover:bg-gray-800 transition">
-                        <td class="p-4 font-bold text-brand-deepPurple dark:text-white">${data.name}</td>
-                        <td class="p-4 text-brand-purple">${data.nrc || '-'}</td>
-                        <td class="p-4">${data.modality}</td>
-                        <td class="p-4">${data.campus}</td>
-                        <td class="p-4">${data.capacity}</td>
-                        <td class="p-4 text-center">
-                            <span class="text-xs font-bold px-2 py-1 rounded uppercase tracking-wide ${badgeClass}">${statusText}</span>
-                        </td>
-                        <td class="p-4 text-right">
-                            <button onclick="deleteClassroom('${data.id}')" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 px-2 py-1 rounded transition text-sm font-bold">Eliminar</button>
-                        </td>
-                    </tr>
-                `;
-                tbodyElement.innerHTML += row;
-            });
-
-            if(count === 0) {
-                tbodyElement.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-gray-500">No tienes aulas registradas. Crea una nueva.</td></tr>';
-            }
-            
-            // Actualizar métrica en el dashboard
-            document.getElementById('metric-aulas').textContent = count;
-        }
-
-        // Crear nueva aula
-        document.getElementById('form-classroom').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const btnText = document.getElementById('txt-save-cr');
-            const spinner = document.getElementById('spin-save-cr');
-            
-            btnText.textContent = "Guardando...";
-            spinner.classList.remove('hidden');
-
-            const newClassroom = {
-                tenantId: "tenant_uc",
-                teacherId: currentUser ? currentUser.uid : "demo_user",
-                name: document.getElementById('cr-name').value,
-                nrc: document.getElementById('cr-nrc').value,
-                courseId: document.getElementById('cr-course').value,
-                modality: document.getElementById('cr-modality').value,
-                campus: document.getElementById('cr-campus').value,
-                capacity: parseInt(document.getElementById('cr-capacity').value),
-                status: 'active'
-            };
-
-            if (isDemoMode) {
-                setTimeout(() => {
-                    newClassroom.id = 'demo_' + Date.now();
-                    demoClassrooms.push(newClassroom);
-                    showToast("Aula creada (Modo Demo)", "success");
-                    closeModal('modal-classroom');
-                    document.getElementById('form-classroom').reset();
-                    window.loadClassrooms();
-                    btnText.textContent = "Guardar Aula";
-                    spinner.classList.add('hidden');
-                }, 500);
-                return;
-            }
-
-            if(!db || !currentUser) {
-                showToast("Debes iniciar sesión primero.", "error");
-                btnText.textContent = "Guardar Aula";
-                spinner.classList.add('hidden');
-                return;
-            }
-
-            try {
-                // Guardar en Firestore
-                newClassroom.createdAt = serverTimestamp();
-                await addDoc(collection(db, "classrooms"), newClassroom);
-                
-                showToast("Aula creada exitosamente", "success");
-                closeModal('modal-classroom');
-                document.getElementById('form-classroom').reset();
-                
-                // Recargar tabla
-                window.loadClassrooms();
-            } catch (error) {
-                console.error("Error al crear aula:", error);
-                showToast("Error al guardar. Revisa consola.", "error");
-            } finally {
-                btnText.textContent = "Guardar Aula";
-                spinner.classList.add('hidden');
-            }
-        });
-
-        // Eliminar aula (Manejador global para usar en onclick en el HTML)
-        let classroomToDelete = null;
-        
-        window.deleteClassroom = function(id) {
-            classroomToDelete = id;
-            document.getElementById('confirm-msg').textContent = "¿Seguro que deseas eliminar esta aula? Se perderá el acceso a sus Teams y reportes.";
-            openModal('modal-confirm');
-        };
-
-        // Modificación al manejador de confirmación para soportar Modo Demo
-        document.getElementById('btn-confirm-action').addEventListener('click', async () => {
-            if(!classroomToDelete) return;
-            
-            if (isDemoMode) {
-                demoClassrooms = demoClassrooms.filter(c => c.id !== classroomToDelete);
-                showToast("Aula eliminada (Modo Demo)", "success");
-                closeModal('modal-confirm');
-                window.loadClassrooms();
-                return;
-            }
-            
-            if(!db) return;
-
-            try {
-                await deleteDoc(doc(db, "classrooms", classroomToDelete));
-                showToast("Aula eliminada", "success");
-                closeModal('modal-confirm');
-                window.loadClassrooms();
-            } catch (error) {
-                console.error("Error al eliminar", error);
-                showToast("Error al eliminar el documento", "error");
-            }
-        });
-
-    </script>
-</body>
-</html>
+  );
+}
