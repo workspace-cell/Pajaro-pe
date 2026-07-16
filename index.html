@@ -1,655 +1,541 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Search, Home, ShoppingBag, User, Store, Star, MapPin, 
-  Clock, ChevronLeft, Plus, Minus, Trash2, MessageCircle, 
-  Heart, Filter, ArrowRight, Utensils, Coffee, IceCream, Pizza
-} from 'lucide-react';
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pájaro.com - Sabores locales en Chanchamayo</title>
+    
+    <!-- Tailwind CSS para el diseño -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome para los íconos (adaptado para HTML sin instalación) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- React y ReactDOM para la lógica de la aplicación -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel para poder escribir código React (JSX) directamente en el navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-const MOCK_BUSINESSES = [
-  {
-    id: 'b1',
-    name: 'Sabor de Casa',
-    category: 'Comida casera',
-    location: 'La Merced',
-    rating: 4.8,
-    time: '20-30 min',
-    isOpen: true,
-    phone: '51987654321',
-    cover: 'https://images.unsplash.com/photo-1590846406792-0adc7f928a18?auto=format&fit=crop&q=80&w=800',
-    logo: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=200',
-    description: 'La mejor comida como hecha en casa. Menús diarios y platos a la carta con el sazón de mamá.',
-    deliveryType: ['Delivery', 'Recojo']
-  },
-  {
-    id: 'b2',
-    name: 'Dulce Selva',
-    category: 'Postres',
-    location: 'San Ramón',
-    rating: 4.9,
-    time: '15-25 min',
-    isOpen: true,
-    phone: '51987654322',
-    cover: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&q=80&w=800',
-    logo: 'https://images.unsplash.com/photo-1486427944299-d1955d23e34d?auto=format&fit=crop&q=80&w=200',
-    description: 'Postres artesanales elaborados con ingredientes de nuestra Amazonía.',
-    deliveryType: ['Delivery']
-  },
-  {
-    id: 'b3',
-    name: 'Jugos Mágicos',
-    category: 'Jugos y bebidas',
-    location: 'La Merced',
-    rating: 4.6,
-    time: '10-15 min',
-    isOpen: true,
-    phone: '51987654323',
-    cover: 'https://images.unsplash.com/photo-1622597467836-f38240662c8b?auto=format&fit=crop&q=80&w=800',
-    logo: 'https://images.unsplash.com/photo-1603569283847-aa295f0d016a?auto=format&fit=crop&q=80&w=200',
-    description: 'Refrescantes jugos de frutas exóticas y tradicionales.',
-    deliveryType: ['Recojo', 'Consumo en local']
-  },
-  {
-    id: 'b4',
-    name: 'Sabores Amazónicos',
-    category: 'Comida típica',
-    location: 'Chanchamayo',
-    rating: 4.7,
-    time: '30-45 min',
-    isOpen: false, // Cerrado para probar el estado
-    phone: '51987654324',
-    cover: 'https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&q=80&w=800',
-    logo: 'https://images.unsplash.com/photo-1574484284002-952d92456975?auto=format&fit=crop&q=80&w=200',
-    description: 'Auténtica comida de la selva peruana.',
-    deliveryType: ['Delivery', 'Recojo']
-  },
-  {
-    id: 'b5',
-    name: 'Broaster Express',
-    category: 'Comida rápida',
-    location: 'San Ramón',
-    rating: 4.5,
-    time: '15-20 min',
-    isOpen: true,
-    phone: '51987654325',
-    cover: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&q=80&w=800',
-    logo: 'https://images.unsplash.com/photo-1563150532-a5e2f75a6f8b?auto=format&fit=crop&q=80&w=200',
-    description: 'Pollo crujiente, salchipapas y hamburguesas al instante.',
-    deliveryType: ['Delivery']
-  }
-];
+    <style>
+        /* Ocultar barra de desplazamiento en listas horizontales pero mantener funcionalidad */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Animaciones suaves */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen font-sans selection:bg-orange-200 flex justify-center">
 
-const MOCK_PRODUCTS = [
-  // Sabor de Casa
-  { id: 'p1', businessId: 'b1', name: 'Menú del día (Pollo al horno)', price: 10, description: 'Sopa, segundo, refresco y postre.', image: 'https://images.unsplash.com/photo-1543339308-43e59d6b73a6?auto=format&fit=crop&q=80&w=400', available: true },
-  { id: 'p2', businessId: 'b1', name: 'Tallarines Rojos con Pollo', price: 12, description: 'Generosa porción con papa a la huancaína.', image: 'https://images.unsplash.com/photo-1626844131082-256783844137?auto=format&fit=crop&q=80&w=400', available: true },
-  { id: 'p3', businessId: 'b1', name: 'Arroz Chaufa de Pollo', price: 10, description: 'Chaufa clásico con su toque ahumado.', image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&q=80&w=400', available: true },
-  { id: 'p4', businessId: 'b1', name: 'Causa Limeña', price: 8, description: 'Entrada fresca de papa amarilla y pollo.', image: 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&q=80&w=400', available: true },
-  
-  // Dulce Selva
-  { id: 'p5', businessId: 'b2', name: 'Torta de Chocolate', price: 8, description: 'Húmeda y llena de fudge.', image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&q=80&w=400', available: true },
-  { id: 'p6', businessId: 'b2', name: 'Alfajores (Caja x6)', price: 10, description: 'Rellenos de abundante manjar blanco.', image: 'https://images.unsplash.com/photo-1589255280380-498c0bdfbc65?auto=format&fit=crop&q=80&w=400', available: true },
-  { id: 'p7', businessId: 'b2', name: 'Cheesecake de Maracuyá', price: 12, description: 'Equilibrio perfecto entre dulce y ácido.', image: 'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&q=80&w=400', available: true },
-  
-  // Jugos Mágicos
-  { id: 'p8', businessId: 'b3', name: 'Jugo de Cocona', price: 5, description: 'Refrescante, 500ml.', image: 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&q=80&w=400', available: true },
-  { id: 'p9', businessId: 'b3', name: 'Surtido Especial', price: 8, description: 'Papaya, plátano, manzana y betarraga.', image: 'https://images.unsplash.com/photo-1622597467836-f38240662c8b?auto=format&fit=crop&q=80&w=400', available: true },
-  { id: 'p10', businessId: 'b3', name: 'Limonada Frozen', price: 6, description: 'Ideal para el calor.', image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&q=80&w=400', available: true },
-  
-  // Sabores Amazónicos
-  { id: 'p11', businessId: 'b4', name: 'Juane Tradicional', price: 15, description: 'Juane de gallina con arroz, aceituna y huevo.', image: 'https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&q=80&w=400', available: true },
-  { id: 'p12', businessId: 'b4', name: 'Tacacho con Cecina', price: 18, description: '2 bolas de tacacho con su cecina frita.', image: 'https://images.unsplash.com/photo-1628294895950-9805252327bc?auto=format&fit=crop&q=80&w=400', available: true },
-  
-  // Broaster Express
-  { id: 'p13', businessId: 'b5', name: 'Promo 1/8 Pollo Broaster', price: 14, description: 'Con papas fritas y cremas.', image: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&q=80&w=400', available: true },
-  { id: 'p14', businessId: 'b5', name: 'Salchipapa Clásica', price: 10, description: 'Papas crujientes y hot dog.', image: 'https://images.unsplash.com/photo-1604213421252-402a704a20b0?auto=format&fit=crop&q=80&w=400', available: true },
-  { id: 'p15', businessId: 'b5', name: 'Hamburguesa Royal', price: 12, description: 'Carne, queso, huevo y ensalada.', image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&q=80&w=400', available: true },
-];
+    <!-- Contenedor principal donde React inyectará la aplicación -->
+    <div id="root" class="w-full max-w-md bg-white min-h-screen relative shadow-2xl overflow-x-hidden"></div>
 
-const CATEGORIES = [
-  { name: 'Comida casera', icon: Utensils, color: 'bg-orange-100 text-orange-600' },
-  { name: 'Desayunos', icon: Coffee, color: 'bg-yellow-100 text-yellow-600' },
-  { name: 'Postres', icon: IceCream, color: 'bg-pink-100 text-pink-600' },
-  { name: 'Comida rápida', icon: Pizza, color: 'bg-red-100 text-red-600' },
-];
+    <!-- Script de React -->
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
 
-export default function App() {
-  const [currentView, setCurrentView] = useState('home'); // home, business, cart, budget_results, profile
-  const [selectedBusiness, setSelectedBusiness] = useState(null);
-  const [cart, setCart] = useState([]);
-  const [budgetFilter, setBudgetFilter] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [notification, setNotification] = useState(null);
+        const MOCK_BUSINESSES = [
+          {
+            id: 'b1', name: 'Sabor de Casa', category: 'Comida casera', location: 'La Merced', rating: 4.8,
+            time: '20-30 min', isOpen: true, phone: '51987654321',
+            cover: 'https://images.unsplash.com/photo-1590846406792-0adc7f928a18?auto=format&fit=crop&q=80&w=800',
+            logo: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=200',
+            description: 'La mejor comida como hecha en casa. Menús diarios y platos a la carta con el sazón de mamá.',
+            deliveryType: ['Delivery', 'Recojo']
+          },
+          {
+            id: 'b2', name: 'Dulce Selva', category: 'Postres', location: 'San Ramón', rating: 4.9,
+            time: '15-25 min', isOpen: true, phone: '51987654322',
+            cover: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&q=80&w=800',
+            logo: 'https://images.unsplash.com/photo-1486427944299-d1955d23e34d?auto=format&fit=crop&q=80&w=200',
+            description: 'Postres artesanales elaborados con ingredientes de nuestra Amazonía.',
+            deliveryType: ['Delivery']
+          },
+          {
+            id: 'b3', name: 'Jugos Mágicos', category: 'Jugos y bebidas', location: 'La Merced', rating: 4.6,
+            time: '10-15 min', isOpen: true, phone: '51987654323',
+            cover: 'https://images.unsplash.com/photo-1622597467836-f38240662c8b?auto=format&fit=crop&q=80&w=800',
+            logo: 'https://images.unsplash.com/photo-1603569283847-aa295f0d016a?auto=format&fit=crop&q=80&w=200',
+            description: 'Refrescantes jugos de frutas exóticas y tradicionales.',
+            deliveryType: ['Recojo', 'Consumo en local']
+          },
+          {
+            id: 'b4', name: 'Sabores Amazónicos', category: 'Comida típica', location: 'Chanchamayo', rating: 4.7,
+            time: '30-45 min', isOpen: false, phone: '51987654324',
+            cover: 'https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&q=80&w=800',
+            logo: 'https://images.unsplash.com/photo-1574484284002-952d92456975?auto=format&fit=crop&q=80&w=200',
+            description: 'Auténtica comida de la selva peruana.',
+            deliveryType: ['Delivery', 'Recojo']
+          },
+          {
+            id: 'b5', name: 'Broaster Express', category: 'Comida rápida', location: 'San Ramón', rating: 4.5,
+            time: '15-20 min', isOpen: true, phone: '51987654325',
+            cover: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&q=80&w=800',
+            logo: 'https://images.unsplash.com/photo-1563150532-a5e2f75a6f8b?auto=format&fit=crop&q=80&w=200',
+            description: 'Pollo crujiente, salchipapas y hamburguesas al instante.',
+            deliveryType: ['Delivery']
+          }
+        ];
 
-  // Utilidad para mostrar notificaciones breves
-  const showNotification = (message) => {
-    setNotification(message);
-    setTimeout(() => setNotification(null), 3000);
-  };
+        const MOCK_PRODUCTS = [
+          { id: 'p1', businessId: 'b1', name: 'Menú del día (Pollo)', price: 10, description: 'Sopa, segundo, refresco y postre.', image: 'https://images.unsplash.com/photo-1543339308-43e59d6b73a6?auto=format&fit=crop&q=80&w=400', available: true },
+          { id: 'p2', businessId: 'b1', name: 'Tallarines Rojos con Pollo', price: 12, description: 'Generosa porción con papa a la huancaína.', image: 'https://images.unsplash.com/photo-1626844131082-256783844137?auto=format&fit=crop&q=80&w=400', available: true },
+          { id: 'p3', businessId: 'b1', name: 'Arroz Chaufa de Pollo', price: 10, description: 'Chaufa clásico con su toque ahumado.', image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&q=80&w=400', available: true },
+          { id: 'p5', businessId: 'b2', name: 'Torta de Chocolate', price: 8, description: 'Húmeda y llena de fudge.', image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&q=80&w=400', available: true },
+          { id: 'p6', businessId: 'b2', name: 'Alfajores (Caja x6)', price: 10, description: 'Rellenos de abundante manjar blanco.', image: 'https://images.unsplash.com/photo-1589255280380-498c0bdfbc65?auto=format&fit=crop&q=80&w=400', available: true },
+          { id: 'p8', businessId: 'b3', name: 'Jugo de Cocona', price: 5, description: 'Refrescante, 500ml.', image: 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&q=80&w=400', available: true },
+          { id: 'p9', businessId: 'b3', name: 'Surtido Especial', price: 8, description: 'Papaya, plátano, manzana y betarraga.', image: 'https://images.unsplash.com/photo-1622597467836-f38240662c8b?auto=format&fit=crop&q=80&w=400', available: true },
+          { id: 'p11', businessId: 'b4', name: 'Juane Tradicional', price: 15, description: 'Juane de gallina con arroz, aceituna y huevo.', image: 'https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&q=80&w=400', available: true },
+          { id: 'p12', businessId: 'b4', name: 'Tacacho con Cecina', price: 18, description: '2 bolas de tacacho con su cecina frita.', image: 'https://images.unsplash.com/photo-1628294895950-9805252327bc?auto=format&fit=crop&q=80&w=400', available: true },
+          { id: 'p13', businessId: 'b5', name: 'Promo 1/8 Pollo Broaster', price: 14, description: 'Con papas fritas y cremas.', image: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&q=80&w=400', available: true },
+          { id: 'p14', businessId: 'b5', name: 'Salchipapa Clásica', price: 10, description: 'Papas crujientes y hot dog.', image: 'https://images.unsplash.com/photo-1604213421252-402a704a20b0?auto=format&fit=crop&q=80&w=400', available: true },
+        ];
 
-  const addToCart = (product, business) => {
-    setCart(prev => {
-      // Si el carrito tiene productos de otro negocio, avisar (simplificado para prototipo)
-      if (prev.length > 0 && prev[0].businessId !== business.id) {
-        showNotification("Solo puedes pedir de un negocio a la vez. Vacía tu carrito primero.");
-        return prev;
-      }
-      
-      const existing = prev.find(item => item.id === product.id);
-      if (existing) {
-        showNotification("Cantidad aumentada");
-        return prev.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
-      }
-      showNotification("Agregado al pedido");
-      return [...prev, { ...product, quantity: 1, businessName: business.name, businessPhone: business.phone }];
-    });
-  };
+        const CATEGORIES = [
+          { name: 'Comida casera', icon: 'fa-solid fa-utensils', color: 'bg-orange-100 text-orange-600' },
+          { name: 'Desayunos', icon: 'fa-solid fa-mug-hot', color: 'bg-yellow-100 text-yellow-600' },
+          { name: 'Postres', icon: 'fa-solid fa-ice-cream', color: 'bg-pink-100 text-pink-600' },
+          { name: 'Comida rápida', icon: 'fa-solid fa-pizza-slice', color: 'bg-red-100 text-red-600' },
+        ];
 
-  const updateQuantity = (id, delta) => {
-    setCart(prev => prev.map(item => {
-      if (item.id === id) {
-        const newQ = item.quantity + delta;
-        return newQ > 0 ? { ...item, quantity: newQ } : item;
-      }
-      return item;
-    }));
-  };
+        function App() {
+          const [currentView, setCurrentView] = useState('home');
+          const [selectedBusiness, setSelectedBusiness] = useState(null);
+          const [cart, setCart] = useState([]);
+          const [budgetFilter, setBudgetFilter] = useState(null);
+          const [searchQuery, setSearchQuery] = useState('');
+          const [notification, setNotification] = useState(null);
 
-  const removeFromCart = (id) => {
-    setCart(prev => prev.filter(item => item.id !== id));
-  };
+          const showNotification = (message) => {
+            setNotification(message);
+            setTimeout(() => setNotification(null), 3000);
+          };
 
-  const cartTotal = useMemo(() => cart.reduce((sum, item) => sum + (item.price * item.quantity), 0), [cart]);
-  const cartItemCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
+          const addToCart = (product, business) => {
+            setCart(prev => {
+              if (prev.length > 0 && prev[0].businessId !== business.id) {
+                showNotification("Solo puedes pedir de un negocio a la vez.");
+                return prev;
+              }
+              const existing = prev.find(item => item.id === product.id);
+              if (existing) {
+                showNotification("Cantidad aumentada");
+                return prev.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
+              }
+              showNotification("Agregado al pedido");
+              return [...prev, { ...product, quantity: 1, businessName: business.name, businessPhone: business.phone }];
+            });
+          };
 
-  const HomeView = () => {
-    const handleBudgetClick = (amount) => {
-      setBudgetFilter(amount);
-      setCurrentView('budget_results');
-    };
+          const updateQuantity = (id, delta) => {
+            setCart(prev => prev.map(item => {
+              if (item.id === id) {
+                const newQ = item.quantity + delta;
+                return newQ > 0 ? { ...item, quantity: newQ } : item;
+              }
+              return item;
+            }));
+          };
 
-    return (
-      <div className="pb-24 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        {/* Header */}
-        <div className="bg-white p-4 sticky top-0 z-10 shadow-sm flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <div className="bg-orange-500 p-2 rounded-xl">
-              <span className="text-white font-bold text-xl leading-none">P.</span>
-            </div>
-            <h1 className="text-2xl font-bold text-gray-800 tracking-tight">Pájaro<span className="text-orange-500">.com</span></h1>
-          </div>
-          <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center text-orange-600">
-            <User size={20} />
-          </div>
-        </div>
+          const removeFromCart = (id) => setCart(prev => prev.filter(item => item.id !== id));
 
-        {/* Hero Banner */}
-        <div className="bg-orange-500 text-white p-6 rounded-b-3xl shadow-md">
-          <h2 className="text-2xl font-bold mb-2">Sabores locales cerca de ti.</h2>
-          <p className="text-orange-50 text-sm mb-4 opacity-90">
-            Descubre comida casera, postres y platos típicos de emprendedores en Chanchamayo.
-          </p>
-          
-          <div className="relative">
-            <input 
-              type="text" 
-              placeholder="¿Qué se te antoja hoy? (Ej. Pollo, Juane)" 
-              className="w-full py-3 pl-10 pr-4 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-300 shadow-inner"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <Search className="absolute left-3 top-3.5 text-gray-400" size={20} />
-          </div>
-        </div>
+          const cartTotal = useMemo(() => cart.reduce((sum, item) => sum + (item.price * item.quantity), 0), [cart]);
+          const cartItemCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
 
-        {/* Budget Section */}
-        <div className="mt-6 px-4">
-          <h3 className="text-lg font-bold text-gray-800 mb-3">¿Qué puedo comer con mi presupuesto?</h3>
-          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
-            {[8, 10, 15, 20].map(amount => (
-              <button 
-                key={amount}
-                onClick={() => handleBudgetClick(amount)}
-                className="flex-shrink-0 bg-yellow-400 hover:bg-yellow-500 text-yellow-950 font-bold py-2 px-5 rounded-full shadow-sm transition-transform active:scale-95"
-              >
-                S/ {amount}
-              </button>
-            ))}
-          </div>
-        </div>
+          const HomeView = () => {
+            const handleBudgetClick = (amount) => {
+              setBudgetFilter(amount);
+              setCurrentView('budget_results');
+            };
 
-        {/* Categories */}
-        <div className="mt-6 px-4">
-          <h3 className="text-lg font-bold text-gray-800 mb-3">Categorías</h3>
-          <div className="grid grid-cols-4 gap-4">
-            {CATEGORIES.map(cat => (
-              <div key={cat.name} className="flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform">
-                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${cat.color} shadow-sm`}>
-                  <cat.icon size={24} />
-                </div>
-                <span className="text-[10px] text-center font-medium text-gray-600 leading-tight">{cat.name}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Featured Businesses */}
-        <div className="mt-8 px-4">
-          <div className="flex justify-between items-end mb-4">
-            <h3 className="text-lg font-bold text-gray-800">Emprendimientos cerca</h3>
-            <span className="text-sm text-orange-500 font-medium cursor-pointer">Ver todos</span>
-          </div>
-          <div className="grid gap-4">
-            {MOCK_BUSINESSES.map(biz => (
-              <div 
-                key={biz.id} 
-                onClick={() => { setSelectedBusiness(biz); setCurrentView('business'); }}
-                className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer active:scale-[0.98] transition-transform"
-              >
-                <div className="h-32 w-full relative">
-                  <img src={biz.cover} alt={biz.name} className="w-full h-full object-cover" />
-                  <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1">
-                    <Star size={12} className="text-yellow-500 fill-yellow-500" />
-                    {biz.rating}
-                  </div>
-                  {!biz.isOpen && (
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                      <span className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">Cerrado ahora</span>
+            return (
+              <div className="pb-24 animate-fade-in">
+                {/* Header */}
+                <div className="bg-white p-4 sticky top-0 z-10 shadow-sm flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <div className="bg-orange-500 p-2 rounded-xl">
+                      <span className="text-white font-bold text-xl leading-none">P.</span>
                     </div>
+                    <h1 className="text-2xl font-bold text-gray-800 tracking-tight">Pájaro<span className="text-orange-500">.com</span></h1>
+                  </div>
+                  <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center text-orange-600">
+                    <i className="fa-solid fa-user"></i>
+                  </div>
+                </div>
+
+                {/* Hero Banner */}
+                <div className="bg-orange-500 text-white p-6 rounded-b-3xl shadow-md">
+                  <h2 className="text-2xl font-bold mb-2">Sabores locales cerca de ti.</h2>
+                  <p className="text-orange-50 text-sm mb-4 opacity-90">
+                    Descubre comida casera, postres y platos típicos de emprendedores en Chanchamayo.
+                  </p>
+                  
+                  <div className="relative">
+                    <input 
+                      type="text" 
+                      placeholder="¿Qué se te antoja? (Ej. Pollo, Juane)" 
+                      className="w-full py-3 pl-10 pr-4 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-300 shadow-inner"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                    <i className="fa-solid fa-search absolute left-3 top-[14px] text-gray-400"></i>
+                  </div>
+                </div>
+
+                {/* Presupuesto */}
+                <div className="mt-6 px-4">
+                  <h3 className="text-lg font-bold text-gray-800 mb-3">¿Qué puedo comer con mi presupuesto?</h3>
+                  <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+                    {[8, 10, 15, 20].map(amount => (
+                      <button 
+                        key={amount}
+                        onClick={() => handleBudgetClick(amount)}
+                        className="flex-shrink-0 bg-yellow-400 hover:bg-yellow-500 text-yellow-950 font-bold py-2 px-5 rounded-full shadow-sm transition-transform active:scale-95"
+                      >
+                        S/ {amount}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Categorías */}
+                <div className="mt-6 px-4">
+                  <h3 className="text-lg font-bold text-gray-800 mb-3">Categorías</h3>
+                  <div className="grid grid-cols-4 gap-4">
+                    {CATEGORIES.map(cat => (
+                      <div key={cat.name} className="flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform">
+                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${cat.color} shadow-sm`}>
+                          <i className={`${cat.icon} text-2xl`}></i>
+                        </div>
+                        <span className="text-[10px] text-center font-medium text-gray-600 leading-tight">{cat.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Negocios */}
+                <div className="mt-8 px-4">
+                  <div className="flex justify-between items-end mb-4">
+                    <h3 className="text-lg font-bold text-gray-800">Emprendimientos cerca</h3>
+                    <span className="text-sm text-orange-500 font-medium cursor-pointer">Ver todos</span>
+                  </div>
+                  <div className="grid gap-4">
+                    {MOCK_BUSINESSES.map(biz => (
+                      <div 
+                        key={biz.id} 
+                        onClick={() => { setSelectedBusiness(biz); setCurrentView('business'); }}
+                        className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer active:scale-[0.98] transition-transform"
+                      >
+                        <div className="h-32 w-full relative">
+                          <img src={biz.cover} alt={biz.name} className="w-full h-full object-cover" />
+                          <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1">
+                            <i className="fa-solid fa-star text-yellow-500 text-[10px]"></i>
+                            {biz.rating}
+                          </div>
+                          {!biz.isOpen && (
+                            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                              <span className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">Cerrado ahora</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-4 flex gap-3">
+                          <img src={biz.logo} alt="logo" className="w-12 h-12 rounded-xl object-cover border border-gray-100 shadow-sm" />
+                          <div className="flex-1">
+                            <h4 className="font-bold text-gray-800">{biz.name}</h4>
+                            <p className="text-xs text-gray-500 mb-1">{biz.category} • {biz.location}</p>
+                            <div className="flex gap-2 text-xs text-gray-400">
+                              <span className="flex items-center gap-1"><i className="fa-solid fa-clock"></i> {biz.time}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          };
+
+          const BudgetResultsView = () => {
+            const affordableProducts = MOCK_PRODUCTS.filter(p => p.price <= budgetFilter);
+            
+            return (
+              <div className="pb-24 animate-fade-in bg-gray-50 min-h-screen">
+                <div className="bg-white p-4 sticky top-0 z-10 shadow-sm flex items-center gap-3">
+                  <button onClick={() => setCurrentView('home')} className="p-2 bg-gray-100 rounded-full text-gray-600 active:bg-gray-200">
+                    <i className="fa-solid fa-chevron-left"></i>
+                  </button>
+                  <div>
+                    <h2 className="font-bold text-gray-800 leading-none">Opciones por S/ {budgetFilter}</h2>
+                    <span className="text-xs text-gray-500">¿Qué puedes comer con tu presupuesto?</span>
+                  </div>
+                </div>
+
+                <div className="p-4 grid gap-4">
+                  {affordableProducts.length === 0 ? (
+                    <div className="text-center py-10 text-gray-500">No encontramos opciones por este monto.</div>
+                  ) : (
+                    affordableProducts.map(product => {
+                      const biz = MOCK_BUSINESSES.find(b => b.id === product.businessId);
+                      return (
+                        <div key={product.id} className="bg-white rounded-2xl p-3 flex gap-3 shadow-sm border border-gray-100">
+                          <img src={product.image} alt={product.name} className="w-24 h-24 rounded-xl object-cover" />
+                          <div className="flex-1 flex flex-col justify-between py-1">
+                            <div>
+                              <h4 className="font-bold text-gray-800 text-sm leading-tight mb-1">{product.name}</h4>
+                              <p className="text-xs text-gray-500 mb-1 line-clamp-2">{product.description}</p>
+                              <p className="text-[10px] text-orange-500 font-medium">De: {biz?.name}</p>
+                            </div>
+                            <div className="flex justify-between items-center mt-2">
+                              <span className="font-bold text-gray-800">S/ {product.price}</span>
+                              <button 
+                                onClick={() => addToCart(product, biz)}
+                                className="bg-orange-100 text-orange-600 px-3 py-1.5 rounded-lg text-xs font-bold active:bg-orange-200 transition-colors"
+                              >
+                                Agregar
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
-                <div className="p-4 flex gap-3">
-                  <img src={biz.logo} alt="logo" className="w-12 h-12 rounded-xl object-cover border border-gray-100 shadow-sm" />
-                  <div className="flex-1">
-                    <h4 className="font-bold text-gray-800">{biz.name}</h4>
-                    <p className="text-xs text-gray-500 mb-1">{biz.category} • {biz.location}</p>
-                    <div className="flex gap-2 text-xs text-gray-400">
-                      <span className="flex items-center gap-1"><Clock size={12}/> {biz.time}</span>
-                    </div>
-                  </div>
-                </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  };
+            );
+          };
 
-  const BudgetResultsView = () => {
-    // Filtrar productos cuyo precio sea menor o igual al presupuesto
-    const affordableProducts = MOCK_PRODUCTS.filter(p => p.price <= budgetFilter);
-    
-    return (
-      <div className="pb-24 animate-in fade-in slide-in-from-right-4 duration-300 bg-gray-50 min-h-screen">
-        <div className="bg-white p-4 sticky top-0 z-10 shadow-sm flex items-center gap-3">
-          <button onClick={() => setCurrentView('home')} className="p-2 bg-gray-100 rounded-full text-gray-600 active:bg-gray-200">
-            <ChevronLeft size={20} />
-          </button>
-          <div>
-            <h2 className="font-bold text-gray-800 leading-none">Opciones por S/ {budgetFilter}</h2>
-            <span className="text-xs text-gray-500">¿Qué puedes comer con tu presupuesto?</span>
-          </div>
-        </div>
+          const BusinessView = () => {
+            if (!selectedBusiness) return null;
+            const bizProducts = MOCK_PRODUCTS.filter(p => p.businessId === selectedBusiness.id);
 
-        <div className="p-4 grid gap-4">
-          {affordableProducts.length === 0 ? (
-            <div className="text-center py-10 text-gray-500">No encontramos opciones por este monto.</div>
-          ) : (
-            affordableProducts.map(product => {
-              const biz = MOCK_BUSINESSES.find(b => b.id === product.businessId);
-              return (
-                <div key={product.id} className="bg-white rounded-2xl p-3 flex gap-3 shadow-sm border border-gray-100">
-                  <img src={product.image} alt={product.name} className="w-24 h-24 rounded-xl object-cover" />
-                  <div className="flex-1 flex flex-col justify-between py-1">
-                    <div>
-                      <h4 className="font-bold text-gray-800 text-sm leading-tight mb-1">{product.name}</h4>
-                      <p className="text-xs text-gray-500 mb-1 line-clamp-2">{product.description}</p>
-                      <p className="text-[10px] text-orange-500 font-medium">De: {biz?.name}</p>
-                    </div>
-                    <div className="flex justify-between items-center mt-2">
-                      <span className="font-bold text-gray-800">S/ {product.price}</span>
-                      <button 
-                        onClick={() => addToCart(product, biz)}
-                        className="bg-orange-100 text-orange-600 px-3 py-1.5 rounded-lg text-xs font-bold active:bg-orange-200 transition-colors"
-                      >
-                        Agregar
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  const BusinessView = () => {
-    if (!selectedBusiness) return null;
-    const bizProducts = MOCK_PRODUCTS.filter(p => p.businessId === selectedBusiness.id);
-
-    return (
-      <div className="pb-24 animate-in fade-in slide-in-from-right-4 duration-300 bg-gray-50 min-h-screen">
-        {/* Header con imagen */}
-        <div className="relative h-48">
-          <img src={selectedBusiness.cover} alt="cover" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-          
-          <button 
-            onClick={() => setCurrentView('home')} 
-            className="absolute top-4 left-4 p-2 bg-white/20 backdrop-blur-md rounded-full text-white"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          
-          <button className="absolute top-4 right-4 p-2 bg-white/20 backdrop-blur-md rounded-full text-white">
-            <Heart size={20} />
-          </button>
-        </div>
-
-        {/* Info Negocio */}
-        <div className="bg-white px-4 pt-0 pb-4 rounded-b-3xl shadow-sm relative -mt-4 z-10">
-          <div className="flex justify-between items-end mb-3">
-            <img 
-              src={selectedBusiness.logo} 
-              alt="logo" 
-              className="w-20 h-20 rounded-2xl object-cover border-4 border-white shadow-md -mt-10" 
-            />
-            <div className="flex gap-2 mb-1">
-               <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-lg text-xs font-medium flex items-center gap-1">
-                 <Star size={12} className="text-yellow-500 fill-yellow-500"/> {selectedBusiness.rating}
-               </span>
-               <span className={`px-2 py-1 rounded-lg text-xs font-medium ${selectedBusiness.isOpen ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                 {selectedBusiness.isOpen ? 'Abierto' : 'Cerrado'}
-               </span>
-            </div>
-          </div>
-          
-          <h2 className="text-2xl font-bold text-gray-800 mb-1">{selectedBusiness.name}</h2>
-          <p className="text-sm text-gray-500 mb-3">{selectedBusiness.description}</p>
-          
-          <div className="flex flex-wrap gap-2 text-xs text-gray-600 bg-gray-50 p-3 rounded-xl">
-            <div className="flex items-center gap-1"><MapPin size={14} className="text-orange-500"/> {selectedBusiness.location}</div>
-            <div className="flex items-center gap-1"><Clock size={14} className="text-orange-500"/> {selectedBusiness.time}</div>
-            <div className="flex items-center gap-1 w-full mt-1">
-              <Store size={14} className="text-orange-500"/> 
-              {selectedBusiness.deliveryType.join(' • ')}
-            </div>
-          </div>
-        </div>
-
-        {/* Productos */}
-        <div className="p-4">
-          <h3 className="text-lg font-bold text-gray-800 mb-4">Menú disponible</h3>
-          <div className="grid gap-4">
-            {bizProducts.map(product => (
-              <div key={product.id} className="bg-white rounded-2xl p-3 flex gap-3 shadow-sm border border-gray-100">
-                <div className="flex-1">
-                  <h4 className="font-bold text-gray-800 text-sm mb-1">{product.name}</h4>
-                  <p className="text-xs text-gray-500 mb-2 line-clamp-2 pr-2">{product.description}</p>
-                  <span className="font-bold text-gray-800">S/ {product.price}</span>
-                </div>
-                <div className="flex flex-col justify-between items-end w-24">
-                  <img src={product.image} alt={product.name} className="w-24 h-20 rounded-xl object-cover mb-2" />
-                  <button 
-                    onClick={() => selectedBusiness.isOpen ? addToCart(product, selectedBusiness) : showNotification("El negocio está cerrado")}
-                    disabled={!selectedBusiness.isOpen}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-bold w-full transition-colors ${
-                      selectedBusiness.isOpen 
-                        ? 'bg-orange-500 text-white hover:bg-orange-600 active:scale-95' 
-                        : 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                    }`}
-                  >
-                    Agregar
+            return (
+              <div className="pb-24 animate-fade-in bg-gray-50 min-h-screen">
+                <div className="relative h-48">
+                  <img src={selectedBusiness.cover} alt="cover" className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                  
+                  <button onClick={() => setCurrentView('home')} className="absolute top-4 left-4 p-2 bg-white/20 backdrop-blur-md rounded-full text-white w-10 h-10 flex items-center justify-center">
+                    <i className="fa-solid fa-chevron-left"></i>
+                  </button>
+                  <button className="absolute top-4 right-4 p-2 bg-white/20 backdrop-blur-md rounded-full text-white w-10 h-10 flex items-center justify-center">
+                    <i className="fa-solid fa-heart"></i>
                   </button>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  };
 
-  const CartView = () => {
-    const [deliveryInfo, setDeliveryInfo] = useState({ name: '', address: '', notes: '', type: 'Delivery' });
-
-    const handleOrder = () => {
-      if (cart.length === 0) return showNotification("Tu pedido está vacío");
-      if (!deliveryInfo.name) return showNotification("Ingresa tu nombre por favor");
-      if (deliveryInfo.type === 'Delivery' && !deliveryInfo.address) return showNotification("Ingresa tu dirección para el delivery");
-
-      const businessPhone = cart[0].businessPhone;
-      
-      let message = `*Hola, deseo realizar el siguiente pedido desde Pájaro.com:*\n\n`;
-      cart.forEach(item => {
-        message += `- ${item.quantity}x ${item.name} (S/ ${item.price * item.quantity})\n`;
-      });
-      message += `\n*Subtotal:* S/ ${cartTotal}`;
-      message += `\n*Cliente:* ${deliveryInfo.name}`;
-      message += `\n*Modalidad:* ${deliveryInfo.type}`;
-      if (deliveryInfo.type === 'Delivery') {
-        message += `\n*Dirección:* ${deliveryInfo.address}`;
-      }
-      if (deliveryInfo.notes) {
-        message += `\n*Indicaciones:* ${deliveryInfo.notes}`;
-      }
-      
-      message += `\n\n¡Gracias!`;
-
-      const encodedMessage = encodeURIComponent(message);
-      const waUrl = `https://wa.me/${businessPhone}?text=${encodedMessage}`;
-      
-      showNotification("Generando mensaje de WhatsApp...");
-      setTimeout(() => {
-        window.open(waUrl, '_blank');
-      }, 500);
-    };
-
-    return (
-      <div className="pb-24 animate-in fade-in slide-in-from-right-4 duration-300 bg-gray-50 min-h-screen flex flex-col">
-        <div className="bg-white p-4 sticky top-0 z-10 shadow-sm flex items-center justify-center relative">
-           <h2 className="font-bold text-gray-800 text-lg">Tu Pedido</h2>
-           {cart.length > 0 && (
-             <span className="absolute right-4 text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-lg">
-               {cart[0].businessName}
-             </span>
-           )}
-        </div>
-
-        {cart.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-400">
-            <ShoppingBag size={64} className="mb-4 text-gray-300" />
-            <h3 className="text-xl font-bold text-gray-600 mb-2">Aún no tienes hambre?</h3>
-            <p className="text-sm">Explora los negocios y agrega productos a tu pedido.</p>
-            <button 
-              onClick={() => setCurrentView('home')}
-              className="mt-6 bg-orange-500 text-white px-6 py-3 rounded-full font-bold shadow-md"
-            >
-              Descubrir comida
-            </button>
-          </div>
-        ) : (
-          <div className="p-4 flex-1 flex flex-col gap-6">
-            {/* Lista de Items */}
-            <div className="bg-white rounded-2xl p-2 shadow-sm border border-gray-100">
-              {cart.map((item, index) => (
-                <div key={item.id} className={`flex items-center gap-3 p-2 ${index !== cart.length -1 ? 'border-b border-gray-50' : ''}`}>
-                  <img src={item.image} alt={item.name} className="w-16 h-16 rounded-xl object-cover" />
-                  <div className="flex-1">
-                    <h4 className="font-bold text-gray-800 text-sm leading-tight">{item.name}</h4>
-                    <p className="text-orange-500 font-bold text-sm mt-1">S/ {item.price * item.quantity}</p>
+                <div className="bg-white px-4 pt-0 pb-4 rounded-b-3xl shadow-sm relative -mt-4 z-10">
+                  <div className="flex justify-between items-end mb-3">
+                    <img src={selectedBusiness.logo} alt="logo" className="w-20 h-20 rounded-2xl object-cover border-4 border-white shadow-md -mt-10" />
+                    <div className="flex gap-2 mb-1">
+                       <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-lg text-xs font-medium flex items-center gap-1">
+                         <i className="fa-solid fa-star text-yellow-500"></i> {selectedBusiness.rating}
+                       </span>
+                       <span className={`px-2 py-1 rounded-lg text-xs font-medium ${selectedBusiness.isOpen ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                         {selectedBusiness.isOpen ? 'Abierto' : 'Cerrado'}
+                       </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
-                    <button onClick={() => updateQuantity(item.id, -1)} className="p-1 text-gray-600 active:bg-gray-200 rounded-md">
-                      {item.quantity === 1 ? <Trash2 size={16} className="text-red-500"/> : <Minus size={16} />}
-                    </button>
-                    <span className="font-bold text-sm w-4 text-center">{item.quantity}</span>
-                    <button onClick={() => updateQuantity(item.id, 1)} className="p-1 text-gray-600 active:bg-gray-200 rounded-md">
-                      <Plus size={16} />
-                    </button>
+                  
+                  <h2 className="text-2xl font-bold text-gray-800 mb-1">{selectedBusiness.name}</h2>
+                  <p className="text-sm text-gray-500 mb-3">{selectedBusiness.description}</p>
+                  
+                  <div className="flex flex-wrap gap-2 text-xs text-gray-600 bg-gray-50 p-3 rounded-xl">
+                    <div className="flex items-center gap-1"><i className="fa-solid fa-location-dot text-orange-500"></i> {selectedBusiness.location}</div>
+                    <div className="flex items-center gap-1"><i className="fa-solid fa-clock text-orange-500"></i> {selectedBusiness.time}</div>
+                    <div className="flex items-center gap-1 w-full mt-1">
+                      <i className="fa-solid fa-store text-orange-500"></i> 
+                      {selectedBusiness.deliveryType.join(' • ')}
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
 
-            {/* Formulario de envío */}
-            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col gap-4">
-              <h3 className="font-bold text-gray-800 text-sm">Detalles de entrega</h3>
+                <div className="p-4">
+                  <h3 className="text-lg font-bold text-gray-800 mb-4">Menú disponible</h3>
+                  <div className="grid gap-4">
+                    {bizProducts.map(product => (
+                      <div key={product.id} className="bg-white rounded-2xl p-3 flex gap-3 shadow-sm border border-gray-100">
+                        <div className="flex-1">
+                          <h4 className="font-bold text-gray-800 text-sm mb-1">{product.name}</h4>
+                          <p className="text-xs text-gray-500 mb-2 line-clamp-2 pr-2">{product.description}</p>
+                          <span className="font-bold text-gray-800">S/ {product.price}</span>
+                        </div>
+                        <div className="flex flex-col justify-between items-end w-24">
+                          <img src={product.image} alt={product.name} className="w-24 h-20 rounded-xl object-cover mb-2" />
+                          <button 
+                            onClick={() => selectedBusiness.isOpen ? addToCart(product, selectedBusiness) : showNotification("El negocio está cerrado")}
+                            disabled={!selectedBusiness.isOpen}
+                            className={`px-4 py-1.5 rounded-xl text-xs font-bold w-full transition-colors ${
+                              selectedBusiness.isOpen ? 'bg-orange-500 text-white hover:bg-orange-600 active:scale-95' : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                            }`}
+                          >
+                            Agregar
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          };
+
+          const CartView = () => {
+            const [deliveryInfo, setDeliveryInfo] = useState({ name: '', address: '', notes: '', type: 'Delivery' });
+
+            const handleOrder = () => {
+              if (cart.length === 0) return showNotification("Tu pedido está vacío");
+              if (!deliveryInfo.name) return showNotification("Ingresa tu nombre por favor");
+              if (deliveryInfo.type === 'Delivery' && !deliveryInfo.address) return showNotification("Ingresa tu dirección para el delivery");
+
+              const businessPhone = cart[0].businessPhone;
+              let message = `*Hola, deseo realizar el siguiente pedido desde Pájaro.com:*\n\n`;
+              cart.forEach(item => { message += `- ${item.quantity}x ${item.name} (S/ ${item.price * item.quantity})\n`; });
+              message += `\n*Subtotal:* S/ ${cartTotal}`;
+              message += `\n*Cliente:* ${deliveryInfo.name}`;
+              message += `\n*Modalidad:* ${deliveryInfo.type}`;
+              if (deliveryInfo.type === 'Delivery') message += `\n*Dirección:* ${deliveryInfo.address}`;
+              if (deliveryInfo.notes) message += `\n*Indicaciones:* ${deliveryInfo.notes}`;
+              message += `\n\n¡Gracias!`;
+
+              const encodedMessage = encodeURIComponent(message);
+              window.open(`https://wa.me/${businessPhone}?text=${encodedMessage}`, '_blank');
+            };
+
+            return (
+              <div className="pb-24 animate-fade-in bg-gray-50 min-h-screen flex flex-col">
+                <div className="bg-white p-4 sticky top-0 z-10 shadow-sm flex items-center justify-center relative">
+                   <h2 className="font-bold text-gray-800 text-lg">Tu Pedido</h2>
+                   {cart.length > 0 && (
+                     <span className="absolute right-4 text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-lg">
+                       {cart[0].businessName}
+                     </span>
+                   )}
+                </div>
+
+                {cart.length === 0 ? (
+                  <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-400">
+                    <i className="fa-solid fa-bag-shopping text-6xl mb-4 text-gray-300"></i>
+                    <h3 className="text-xl font-bold text-gray-600 mb-2">¿Aún no tienes hambre?</h3>
+                    <p className="text-sm">Explora los negocios y agrega productos a tu pedido.</p>
+                    <button onClick={() => setCurrentView('home')} className="mt-6 bg-orange-500 text-white px-6 py-3 rounded-full font-bold shadow-md">
+                      Descubrir comida
+                    </button>
+                  </div>
+                ) : (
+                  <div className="p-4 flex-1 flex flex-col gap-6">
+                    <div className="bg-white rounded-2xl p-2 shadow-sm border border-gray-100">
+                      {cart.map((item, index) => (
+                        <div key={item.id} className={`flex items-center gap-3 p-2 ${index !== cart.length -1 ? 'border-b border-gray-50' : ''}`}>
+                          <img src={item.image} alt={item.name} className="w-16 h-16 rounded-xl object-cover" />
+                          <div className="flex-1">
+                            <h4 className="font-bold text-gray-800 text-sm leading-tight">{item.name}</h4>
+                            <p className="text-orange-500 font-bold text-sm mt-1">S/ {item.price * item.quantity}</p>
+                          </div>
+                          <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+                            <button onClick={() => updateQuantity(item.id, -1)} className="p-2 text-gray-600 active:bg-gray-200 rounded-md">
+                              {item.quantity === 1 ? <i className="fa-solid fa-trash text-red-500 text-xs"></i> : <i className="fa-solid fa-minus text-xs"></i>}
+                            </button>
+                            <span className="font-bold text-sm w-4 text-center">{item.quantity}</span>
+                            <button onClick={() => updateQuantity(item.id, 1)} className="p-2 text-gray-600 active:bg-gray-200 rounded-md">
+                              <i className="fa-solid fa-plus text-xs"></i>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col gap-4">
+                      <h3 className="font-bold text-gray-800 text-sm">Detalles de entrega</h3>
+                      <div className="flex bg-gray-100 p-1 rounded-xl">
+                        <button className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${deliveryInfo.type === 'Delivery' ? 'bg-white shadow-sm text-orange-600' : 'text-gray-500'}`} onClick={() => setDeliveryInfo({...deliveryInfo, type: 'Delivery'})}>Delivery</button>
+                        <button className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${deliveryInfo.type === 'Recojo' ? 'bg-white shadow-sm text-orange-600' : 'text-gray-500'}`} onClick={() => setDeliveryInfo({...deliveryInfo, type: 'Recojo'})}>Recojo en tienda</button>
+                      </div>
+                      <input type="text" placeholder="Tu nombre (Ej. María)" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500" value={deliveryInfo.name} onChange={e => setDeliveryInfo({...deliveryInfo, name: e.target.value})} />
+                      {deliveryInfo.type === 'Delivery' && (
+                        <input type="text" placeholder="Dirección exacta (Ej. Jr. Tarma 123)" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500" value={deliveryInfo.address} onChange={e => setDeliveryInfo({...deliveryInfo, address: e.target.value})} />
+                      )}
+                      <textarea placeholder="Indicaciones opcionales (Ej. Sin ají, pagaré con Yape)" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500 h-20 resize-none" value={deliveryInfo.notes} onChange={e => setDeliveryInfo({...deliveryInfo, notes: e.target.value})} />
+                    </div>
+
+                    <div className="mt-auto">
+                      <div className="flex justify-between items-center mb-4 px-2">
+                        <span className="text-gray-500 font-medium">Total estimado</span>
+                        <span className="text-2xl font-bold text-gray-800">S/ {cartTotal}</span>
+                      </div>
+                      <button onClick={handleOrder} className="w-full bg-[#25D366] hover:bg-[#128C7E] active:bg-[#075E54] text-white rounded-2xl py-4 font-bold text-lg flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-[0.98]">
+                        <i className="fa-brands fa-whatsapp text-2xl"></i> Pedir por WhatsApp
+                      </button>
+                      <p className="text-center text-xs text-gray-400 mt-3">El pago lo coordinas directo con el emprendedor.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          };
+
+          return (
+            <div className="w-full h-full">
+              {currentView === 'home' && <HomeView />}
+              {currentView === 'business' && <BusinessView />}
+              {currentView === 'budget_results' && <BudgetResultsView />}
+              {currentView === 'cart' && <CartView />}
               
-              <div className="flex bg-gray-100 p-1 rounded-xl">
-                <button 
-                  className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${deliveryInfo.type === 'Delivery' ? 'bg-white shadow-sm text-orange-600' : 'text-gray-500'}`}
-                  onClick={() => setDeliveryInfo({...deliveryInfo, type: 'Delivery'})}
-                >
-                  Delivery
-                </button>
-                <button 
-                  className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${deliveryInfo.type === 'Recojo' ? 'bg-white shadow-sm text-orange-600' : 'text-gray-500'}`}
-                  onClick={() => setDeliveryInfo({...deliveryInfo, type: 'Recojo'})}
-                >
-                  Recojo en tienda
-                </button>
-              </div>
-
-              <input 
-                type="text" 
-                placeholder="Tu nombre (Ej. María)" 
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                value={deliveryInfo.name}
-                onChange={e => setDeliveryInfo({...deliveryInfo, name: e.target.value})}
-              />
-
-              {deliveryInfo.type === 'Delivery' && (
-                <input 
-                  type="text" 
-                  placeholder="Dirección exacta (Ej. Jr. Tarma 123)" 
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                  value={deliveryInfo.address}
-                  onChange={e => setDeliveryInfo({...deliveryInfo, address: e.target.value})}
-                />
+              {currentView === 'profile' && (
+                <div className="p-8 flex flex-col items-center justify-center min-h-screen bg-gray-50 text-center animate-fade-in">
+                  <i className="fa-solid fa-user text-6xl text-gray-300 mb-4"></i>
+                  <h2 className="text-xl font-bold text-gray-700 mb-2">Mi Perfil</h2>
+                  <p className="text-sm text-gray-500 mb-6">Inicia sesión para guardar tus favoritos y ver tu historial.</p>
+                  <button className="bg-orange-500 text-white px-6 py-2 rounded-full font-bold">Ingresar</button>
+                </div>
               )}
 
-              <textarea 
-                placeholder="Indicaciones opcionales (Ej. Sin ají, pagaré con Yape)" 
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 h-20 resize-none"
-                value={deliveryInfo.notes}
-                onChange={e => setDeliveryInfo({...deliveryInfo, notes: e.target.value})}
-              />
-            </div>
-
-            {/* Resumen Final */}
-            <div className="mt-auto">
-              <div className="flex justify-between items-center mb-4 px-2">
-                <span className="text-gray-500 font-medium">Total estimado</span>
-                <span className="text-2xl font-bold text-gray-800">S/ {cartTotal}</span>
-              </div>
-              <button 
-                onClick={handleOrder}
-                className="w-full bg-green-500 hover:bg-green-600 active:bg-green-700 text-white rounded-2xl py-4 font-bold text-lg flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-[0.98]"
-              >
-                <MessageCircle size={24} />
-                Pedir por WhatsApp
-              </button>
-              <p className="text-center text-xs text-gray-400 mt-3">El pago lo coordinas directo con el emprendedor.</p>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  return (
-    <div className="bg-gray-100 min-h-screen font-sans selection:bg-orange-200 flex justify-center">
-      {/* Contenedor móvil centrado para simular app en desktop */}
-      <div className="w-full max-w-md bg-white min-h-screen relative shadow-2xl overflow-x-hidden">
-        
-        {/* Renderizado Condicional de Vistas */}
-        {currentView === 'home' && <HomeView />}
-        {currentView === 'business' && <BusinessView />}
-        {currentView === 'budget_results' && <BudgetResultsView />}
-        {currentView === 'cart' && <CartView />}
-        {/* Vistas simplificadas/placeholders para completar el menú inferior */}
-        {currentView === 'profile' && (
-          <div className="p-8 flex flex-col items-center justify-center min-h-screen bg-gray-50 text-center animate-in fade-in">
-            <User size={64} className="text-gray-300 mb-4" />
-            <h2 className="text-xl font-bold text-gray-700 mb-2">Mi Perfil</h2>
-            <p className="text-sm text-gray-500 mb-6">Inicia sesión para guardar tus favoritos y ver tu historial.</p>
-            <button className="bg-orange-500 text-white px-6 py-2 rounded-full font-bold">Ingresar</button>
-            <div className="mt-8 border-t border-gray-200 pt-6 w-full">
-              <p className="text-sm font-bold text-gray-800 mb-2">¿Eres emprendedor gastronómico?</p>
-              <button className="bg-gray-800 text-white px-6 py-2 rounded-full font-bold w-full text-sm">Publicar mi negocio</button>
-            </div>
-          </div>
-        )}
-
-        {/* Notificación Flotante (Toast) */}
-        {notification && (
-          <div className="fixed top-6 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-xl z-50 text-sm font-medium animate-in slide-in-from-top-4 fade-in duration-300">
-            {notification}
-          </div>
-        )}
-
-        {/* Botón flotante "Ver Carrito" (solo en vista de negocio) */}
-        {currentView === 'business' && cart.length > 0 && (
-           <div className="fixed bottom-24 left-1/2 -translate-x-1/2 w-full max-w-md px-4 z-40 animate-in slide-in-from-bottom-10 fade-in">
-             <button 
-               onClick={() => setCurrentView('cart')}
-               className="w-full bg-orange-500 text-white py-3 px-4 rounded-2xl font-bold shadow-lg flex justify-between items-center"
-             >
-               <div className="flex items-center gap-2">
-                 <div className="bg-white/20 w-8 h-8 rounded-full flex items-center justify-center text-sm">{cartItemCount}</div>
-                 <span>Ver pedido</span>
-               </div>
-               <span>S/ {cartTotal}</span>
-             </button>
-           </div>
-        )}
-
-        {/* Barra de Navegación Inferior (Bottom Nav) */}
-        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-gray-100 flex justify-around items-center py-3 px-2 pb-5 shadow-[0_-5px_20px_-15px_rgba(0,0,0,0.3)] z-50">
-          <button 
-            onClick={() => setCurrentView('home')} 
-            className={`flex flex-col items-center gap-1 p-2 ${currentView === 'home' ? 'text-orange-500' : 'text-gray-400'}`}
-          >
-            <Home size={22} className={currentView === 'home' ? 'fill-orange-100' : ''} />
-            <span className="text-[10px] font-medium">Inicio</span>
-          </button>
-          
-          <button 
-            onClick={() => {setSearchQuery(''); setCurrentView('home');}} 
-            className={`flex flex-col items-center gap-1 p-2 ${currentView === 'search' ? 'text-orange-500' : 'text-gray-400'}`}
-          >
-            <Search size={22} />
-            <span className="text-[10px] font-medium">Buscar</span>
-          </button>
-          
-          <button 
-            onClick={() => setCurrentView('cart')} 
-            className={`flex flex-col items-center gap-1 p-2 relative ${currentView === 'cart' ? 'text-orange-500' : 'text-gray-400'}`}
-          >
-            <div className="relative">
-              <ShoppingBag size={22} className={currentView === 'cart' ? 'fill-orange-100' : ''} />
-              {cartItemCount > 0 && (
-                <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                  {cartItemCount}
-                </span>
+              {notification && (
+                <div className="fixed top-6 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-xl z-50 text-sm font-medium animate-fade-in">
+                  {notification}
+                </div>
               )}
-            </div>
-            <span className="text-[10px] font-medium">Pedido</span>
-          </button>
-          
-          <button 
-            onClick={() => setCurrentView('profile')} 
-            className={`flex flex-col items-center gap-1 p-2 ${currentView === 'profile' ? 'text-orange-500' : 'text-gray-400'}`}
-          >
-            <User size={22} className={currentView === 'profile' ? 'fill-orange-100' : ''} />
-            <span className="text-[10px] font-medium">Perfil</span>
-          </button>
-        </div>
 
-      </div>
-    </div>
-  );
-}
+              {currentView === 'business' && cart.length > 0 && (
+                 <div className="fixed bottom-20 left-1/2 -translate-x-1/2 w-full max-w-md px-4 z-40 animate-fade-in">
+                   <button onClick={() => setCurrentView('cart')} className="w-full bg-orange-500 text-white py-3 px-4 rounded-2xl font-bold shadow-lg flex justify-between items-center">
+                     <div className="flex items-center gap-2">
+                       <div className="bg-white/20 w-8 h-8 rounded-full flex items-center justify-center text-sm">{cartItemCount}</div>
+                       <span>Ver pedido</span>
+                     </div>
+                     <span>S/ {cartTotal}</span>
+                   </button>
+                 </div>
+              )}
+
+              <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-gray-100 flex justify-around items-center py-3 px-2 pb-5 shadow-[0_-5px_20px_-15px_rgba(0,0,0,0.3)] z-50">
+                <button onClick={() => setCurrentView('home')} className={`flex flex-col items-center gap-1 p-2 ${currentView === 'home' ? 'text-orange-500' : 'text-gray-400'}`}>
+                  <i className="fa-solid fa-house text-xl"></i>
+                  <span className="text-[10px] font-medium">Inicio</span>
+                </button>
+                <button onClick={() => {setSearchQuery(''); setCurrentView('home');}} className={`flex flex-col items-center gap-1 p-2 ${currentView === 'search' ? 'text-orange-500' : 'text-gray-400'}`}>
+                  <i className="fa-solid fa-search text-xl"></i>
+                  <span className="text-[10px] font-medium">Buscar</span>
+                </button>
+                <button onClick={() => setCurrentView('cart')} className={`flex flex-col items-center gap-1 p-2 relative ${currentView === 'cart' ? 'text-orange-500' : 'text-gray-400'}`}>
+                  <div className="relative">
+                    <i className="fa-solid fa-bag-shopping text-xl"></i>
+                    {cartItemCount > 0 && <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">{cartItemCount}</span>}
+                  </div>
+                  <span className="text-[10px] font-medium">Pedido</span>
+                </button>
+                <button onClick={() => setCurrentView('profile')} className={`flex flex-col items-center gap-1 p-2 ${currentView === 'profile' ? 'text-orange-500' : 'text-gray-400'}`}>
+                  <i className="fa-solid fa-user text-xl"></i>
+                  <span className="text-[10px] font-medium">Perfil</span>
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
